@@ -3,8 +3,10 @@ import { Link } from 'react-router-dom'
 import { addDays, formatShort, listPlan, parseISODate, toISODate } from '../lib/planning'
 import { listRecipes } from '../lib/recipes'
 import AisleManager from '../components/AisleManager'
+import ShoppingDetails from '../components/ShoppingDetails'
+import { deletePhoto } from '../lib/recipes'
 import {
-  addShopping, AISLES, getAisleMemory, getAisles, ingredientKey, listShopping, OTHER, rememberAisle, removeShopping,
+  addShopping, AISLES, formatQuantity, getAisleMemory, getAisles, ingredientKey, listShopping, OTHER, rememberAisle, removeShopping,
   updateShopping, type AisleMemory, type ShoppingItem,
 } from '../lib/shopping'
 import type { Recipe } from '../lib/types'
@@ -30,6 +32,7 @@ export default function Shopping() {
   const [aisles, setAisles] = useState<string[]>([...AISLES])
   const [memory, setMemory] = useState<AisleMemory>({})
   const [manage, setManage] = useState(false)
+  const [open, setOpen] = useState<string | null>(null) // article dont les détails sont ouverts
 
   useEffect(() => {
     listShopping().then(setItems).catch((e) => setError(e.message))
@@ -101,8 +104,20 @@ export default function Shopping() {
     if (m) setMemory(m)
   }
 
+  async function patchItem(it: ShoppingItem, patch: Partial<ShoppingItem>) {
+    setItems((xs) => (xs ?? []).map((x) => (x.id === it.id ? { ...x, ...patch } : x)))
+    await run(() => updateShopping(it.id, patch))
+  }
+
+  async function removePhoto(it: ShoppingItem) {
+    if (!it.photo_url) return
+    await run(() => deletePhoto(it.photo_url!))
+    await patchItem(it, { photo_url: null })
+  }
+
   async function remove(ids: string[]) {
-    await run(() => removeShopping(ids))
+    const photos = (items ?? []).filter((x) => ids.includes(x.id) && x.photo_url).map((x) => x.photo_url!)
+    await run(() => removeShopping(ids, photos))
     setItems((xs) => (xs ?? []).filter((x) => !ids.includes(x.id)))
   }
 
@@ -122,11 +137,17 @@ export default function Shopping() {
     const r = it.recipe_id ? byId.get(it.recipe_id) : null
     const dup = !it.checked && (dupCount.get(ingredientKey(it.label)) ?? 0) > 1
     return (
-      <li key={it.id} className={`shop-item ${it.checked ? 'done' : ''}`}>
+      <li key={it.id} className={`shop-item ${it.checked ? 'done' : ''} ${open === it.id ? 'open' : ''}`}>
         <label className="shop-check">
           <input type="checkbox" checked={it.checked} onChange={() => toggle(it)} />
-          <span className="shop-label">{it.label}{dup && <span className="chip tiny" title="Le même ingrédient apparaît plusieurs fois">×{dupCount.get(ingredientKey(it.label))}</span>}</span>
+          {it.photo_url && <img className="shop-thumb" src={it.photo_url} alt="" />}
+          <span className="shop-label">
+            {formatQuantity(it) && <strong className="shop-qty">{formatQuantity(it)} </strong>}
+            {it.label}{dup && <span className="chip tiny" title="Le même ingrédient apparaît plusieurs fois">×{dupCount.get(ingredientKey(it.label))}</span>}
+            {it.note && <span className="shop-note">{it.note}</span>}
+          </span>
         </label>
+        <button className="icon" onClick={() => setOpen(open === it.id ? null : it.id)} aria-label="Quantité, photo, commentaire" title="Quantité, photo, commentaire">✎</button>
         {r && <Link to={`/recette/${r.id}`} className="shop-from small muted">{r.title}</Link>}
         {!it.checked && (
           <select className="shop-aisle" value={aisleOf(it)} onChange={(e) => setAisle(it, e.target.value)} aria-label="Rayon">
@@ -134,6 +155,14 @@ export default function Shopping() {
           </select>
         )}
         <button className="icon" onClick={() => remove([it.id])} aria-label="Retirer">✕</button>
+        {open === it.id && (
+          <ShoppingDetails
+            item={it}
+            onSave={(patch) => patchItem(it, patch)}
+            onRemovePhoto={() => removePhoto(it)}
+            onClose={() => setOpen(null)}
+          />
+        )}
       </li>
     )
   }

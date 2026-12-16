@@ -9,6 +9,21 @@ export interface ShoppingItem {
   plan_day: string | null
   checked: boolean
   created_at: string
+  quantity: number | null
+  unit: string | null
+  note: string | null
+  photo_url: string | null
+}
+
+// Unités proposées ; « » = nombre d'unités (3 carottes).
+export const UNITS = ['', 'g', 'kg', 'ml', 'cl', 'L', 'paquet', 'boîte', 'bouteille', 'sachet', 'botte', 'tranche'] as const
+
+export function formatQuantity(it: Pick<ShoppingItem, 'quantity' | 'unit'>): string {
+  if (!it.quantity) return ''
+  const n = String(it.quantity).replace('.', ',')
+  if (!it.unit) return `${n} ×`
+  const plural = it.quantity > 1 && !['g', 'kg', 'ml', 'cl', 'L'].includes(it.unit) ? 's' : ''
+  return `${n} ${it.unit}${plural}`
 }
 
 // Rayons, dans l'ordre d'un parcours de magasin. Le dernier sert de « fourre-tout ».
@@ -110,7 +125,7 @@ export function ingredientKey(label: string): string {
     .trim()
 }
 
-const COLS = 'id, label, aisle, recipe_id, plan_day, checked, created_at'
+const COLS = 'id, label, aisle, recipe_id, plan_day, checked, created_at, quantity, unit, note, photo_url'
 
 export async function listShopping(): Promise<ShoppingItem[]> {
   const { data, error } = await supabase.from('shopping_items').select(COLS).order('created_at')
@@ -130,7 +145,7 @@ export async function addShopping(
   return data as ShoppingItem[]
 }
 
-export async function updateShopping(id: string, patch: Partial<Pick<ShoppingItem, 'checked' | 'aisle' | 'label'>>) {
+export async function updateShopping(id: string, patch: Partial<Pick<ShoppingItem, 'checked' | 'aisle' | 'label' | 'quantity' | 'unit' | 'note' | 'photo_url'>>) {
   const { error } = await supabase.from('shopping_items').update(patch).eq('id', id)
   if (error) throw error
 }
@@ -140,8 +155,13 @@ export async function renameAisleOnItems(from: string, to: string) {
   if (error) throw error
 }
 
-export async function removeShopping(ids: string[]) {
+export async function removeShopping(ids: string[], photos: string[] = []) {
   if (!ids.length) return
+  // Les photos d'articles ne sont pas gardées : on les efface avec l'article.
+  if (photos.length) {
+    const paths = photos.map((u) => u.split('/storage/v1/object/public/photos/')[1]).filter(Boolean).map(decodeURIComponent)
+    if (paths.length) await supabase.storage.from('photos').remove(paths)
+  }
   const { error } = await supabase.from('shopping_items').delete().in('id', ids)
   if (error) throw error
 }

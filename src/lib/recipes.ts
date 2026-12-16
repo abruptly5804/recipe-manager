@@ -54,12 +54,18 @@ async function shrink(file: File, maxSide = 1600): Promise<Blob> {
   }
 }
 
-export async function uploadPhoto(file: File): Promise<string> {
+export async function uploadPhoto(file: File, folder = ''): Promise<string> {
   const blob = await shrink(file)
-  const path = `${crypto.randomUUID()}.jpg`
+  const path = `${folder}${crypto.randomUUID()}.jpg`
   const { error } = await supabase.storage.from('photos').upload(path, blob, { contentType: blob.type || 'image/jpeg' })
   if (error) throw error
   return supabase.storage.from('photos').getPublicUrl(path).data.publicUrl
+}
+
+// Supprime une photo du stockage à partir de son adresse publique.
+export async function deletePhoto(url: string) {
+  const path = url.split('/storage/v1/object/public/photos/')[1]
+  if (path) await supabase.storage.from('photos').remove([decodeURIComponent(path)])
 }
 
 export interface ImportResult extends Partial<RecipeDraft> {

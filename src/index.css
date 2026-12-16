@@ -228,3 +228,12 @@ select option.opt-parent { font-weight: 700; }
 .aisle-list li { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-top: 1px solid var(--line); }
 .aisle-list li:first-child { border-top: 0; }
 .aisle-name { flex: 1; }
+.shop-item { flex-wrap: wrap; }
+.shop-thumb { width: 36px; height: 36px; object-fit: cover; border-radius: 6px; flex: none; }
+.shop-qty { color: var(--accent); }
+.shop-note { display: block; font-size: .8rem; color: var(--muted); font-style: italic; }
+.shop-details { flex-basis: 100%; display: flex; flex-direction: column; gap: 8px; padding: 8px 0 4px 30px; }
+.shop-details label { font-weight: 600; font-size: .85rem; }
+.shop-details .qty { flex: 1; } .shop-details .unit { flex: 1; }
+.shop-photo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.shop-photo img { max-width: 220px; max-height: 220px; border-radius: 10px; display: block; }
