@@ -39,6 +39,7 @@ export default function MealAdder({ recipes, onPickRecipe, onNote, onClose }: Pr
       <button type="button" className="icon" onClick={onClose} aria-label="Annuler">✕</button>
       </div>
       <ul className="adder-list">
+        {!text.trim() && matches.length > 0 && <li className="adder-hint">💡 Suggestions</li>}
         {matches.map((r) => (
           <li key={r.id}><button type="button" onClick={() => onPickRecipe(r.id)}>{r.title}</button></li>
         ))}

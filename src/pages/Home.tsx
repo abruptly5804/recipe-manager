@@ -5,30 +5,8 @@ import {
   SLOT_LABELS, toISODate, WEEKDAYS, type PlanItem, type PlanningSettings,
 } from '../lib/planning'
 import { listCategories, listRecipes } from '../lib/recipes'
-import { categoryLabel, isDough, normalize, type Category, type Recipe } from '../lib/types'
-
-// Saison actuelle, pour mettre en avant les recettes taguées « hiver », « été »…
-function currentSeason(d = new Date()): string {
-  const m = d.getMonth()
-  return m <= 1 || m === 11 ? 'hiver' : m <= 4 ? 'printemps' : m <= 7 ? 'ete' : 'automne'
-}
-
-// Petit tirage pseudo-aléatoire qui change chaque jour mais reste stable dans la journée.
-function dailyRandom(seed: string): number {
-  let h = 2166136261
-  for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619)
-  return ((h >>> 0) % 1000) / 1000
-}
-
-function inCategory(r: Recipe, cats: Category[], name: string): boolean {
-  const byId = new Map(cats.map((c) => [c.id, c]))
-  let c = r.category_id ? byId.get(r.category_id) : undefined
-  for (let i = 0; c && i < 10; i++) {
-    if (normalize(c.name) === name) return true
-    c = c.parent_id ? byId.get(c.parent_id) : undefined
-  }
-  return false
-}
+import { rankRecipes } from '../lib/suggest'
+import { categoryLabel, type Category, type Recipe } from '../lib/types'
 
 export default function Home() {
   const navigate = useNavigate()
@@ -52,7 +30,7 @@ export default function Home() {
     getRemovedLeftovers().then(setRemovedLeftovers).catch(() => {})
     getPlanningSettings().then(setCfg).catch(() => {})
     // Les 3 dernières semaines : pour ne pas remettre en avant un plat mangé récemment.
-    listPlan(toISODate(addDays(now, -21)), toISODate(addDays(now, -1))).then(setRecent).catch(() => {})
+    listPlan(toISODate(addDays(now, -60)), toISODate(addDays(now, -1))).then(setRecent).catch(() => {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -64,27 +42,14 @@ export default function Home() {
 
   const byId = useMemo(() => new Map((recipes ?? []).map((r) => [r.id, r])), [recipes])
 
-  // « À l'honneur » : plats et desserts (ni pâtes ni garnitures), de saison, bien notés, pas mangés récemment.
+  // « À l'honneur » : repas de saison, bien notés, pas mangés récemment (même calcul que les suggestions du planning).
   const featured = useMemo(() => {
     if (!recipes) return []
-    const season = currentSeason()
-    const eatenRecently = new Set(recent.map((x) => x.recipe_id).filter(Boolean))
-    const plannedThisWeek = new Set(items.map((x) => x.recipe_id).filter(Boolean))
-    return recipes
-      .filter((r) => !isDough(r, cats) && !inCategory(r, cats, 'garnitures') && !plannedThisWeek.has(r.id))
-      .map((r) => {
-        const tags = r.tags.map(normalize)
-        let score = dailyRandom(today + r.id) * 2
-        if (tags.includes(season)) score += 3
-        if (r.rating) score += r.rating * 0.6
-        if (tags.includes('validee')) score += 1
-        if (r.photo_url) score += 1
-        if (eatenRecently.has(r.id)) score -= 4
-        return { r, score }
-      })
-      .sort((a, b) => b.score - a.score)
+    const planned = new Set(items.map((x) => x.recipe_id).filter(Boolean))
+    return rankRecipes(recipes, cats, [...recent, ...items], today)
+      .filter((s) => !planned.has(s.recipe.id))
       .slice(0, 5)
-      .map((x) => x.r)
+      .map((s) => s.recipe)
   }, [recipes, cats, recent, items, today])
 
   const latest = useMemo(

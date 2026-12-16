@@ -241,3 +241,12 @@ select option.opt-parent { font-weight: 700; }
 .shop-group h2 .aisle-emoji { font-size: 1.2rem; margin-right: 2px; }
 .recipe-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .recipe-title .btn { flex: none; margin-top: .55em; }
+.ideas { margin: 12px 0; }
+.ideas h2 { margin: 0 0 8px; font-size: 1rem; }
+.ideas ul { list-style: none; padding: 0; margin: 0 0 10px; }
+.ideas li { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; padding: 6px 0; border-top: 1px dashed var(--line); }
+.ideas li:first-child { border-top: 0; }
+.ideas li.off { opacity: .45; }
+.ideas .idea-when { min-width: 9.5rem; font-weight: 600; }
+.ideas .idea-title { flex: 1; min-width: 10rem; }
+.adder-list .adder-hint { font-size: .75rem; color: var(--muted); padding: 2px 4px; text-transform: uppercase; letter-spacing: .04em; }

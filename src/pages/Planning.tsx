@@ -7,6 +7,7 @@ import {
   SLOT_LABELS, SLOTS, toISODate, WEEKDAYS, type PlanItem, type PlanningSettings, type Slot,
 } from '../lib/planning'
 import { listCategories, listRecipes } from '../lib/recipes'
+import { proposeMeals, rankRecipes, type Suggestion } from '../lib/suggest'
 import { isDough, type Category, type Recipe } from '../lib/types'
 
 export default function Planning() {
@@ -34,6 +35,9 @@ export default function Planning() {
   const [recipes, setRecipes] = useState<Recipe[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [removedLeftovers, setRemovedLeftovers] = useState<string[]>([])
+  const [history, setHistory] = useState<PlanItem[]>([])
+  const [ideas, setIdeas] = useState<{ day: string; slot: Slot; suggestion: Suggestion; keep: boolean }[] | null>(null)
+  const [salt, setSalt] = useState(0)
   const [adding, setAdding] = useState<string | null>(null) // "AAAA-MM-JJ|slot"
   const [error, setError] = useState('')
 
@@ -48,10 +52,17 @@ export default function Planning() {
     if (!settings) return
     setItems(null)
     listPlan(from, to).then(setItems).catch((e) => setError(e.message))
+    // Historique autour de la période, pour ne pas reproposer un plat mangé récemment.
+    listPlan(toISODate(addDays(parseISODate(from), -60)), toISODate(addDays(parseISODate(to), 30))).then(setHistory).catch(() => {})
+    setIdeas(null)
   }, [from, to, settings])
 
   const byId = useMemo(() => new Map(recipes.map((r) => [r.id, r])), [recipes])
-  const plannable = useMemo(() => recipes.filter((r) => !isDough(r, categories)), [recipes, categories])
+  // Suggestions en tête de la liste quand on ajoute un repas (sans les pâtes).
+  const plannable = useMemo(() => {
+    const ranked = rankRecipes(recipes, categories, [...history, ...(items ?? [])], today, '', (r) => !isDough(r, categories))
+    return ranked.map((s) => s.recipe)
+  }, [recipes, categories, history, items, today])
   // « Restes » : repas par défaut des midis de semaine, retirable avec ✕ (rien n'est ajouté au planning).
   const leftovers = (d: Date, slot: Slot) => {
     const iso = toISODate(d)
@@ -95,6 +106,39 @@ export default function Planning() {
     const item = await run(() => addPlanItem({ day, slot, ...payload }))
     if (item) setItems((xs) => [...(xs ?? []), item])
     setAdding(null)
+  }
+
+  // Cases vides à venir (déjeuner et dîner), hors « Restes » : on y propose un repas.
+  function suggestMeals(nextSalt = salt) {
+    const cells: { day: string; slot: Slot }[] = []
+    for (const d of days) {
+      const iso = toISODate(d)
+      if (iso < today) continue
+      for (const slot of columns.filter((s) => s === 'midi' || s === 'soir')) {
+        if ((items ?? []).some((x) => x.day === iso && x.slot === slot)) continue
+        if (cfg.weekdayLeftovers && isLeftoverSlot(d, slot) && !removedLeftovers.includes(iso)) continue
+        cells.push({ day: iso, slot })
+      }
+    }
+    const all = [...history, ...(items ?? [])]
+    setIdeas(proposeMeals(cells, recipes, categories, all, String(nextSalt)).map((x) => ({ ...x, slot: x.slot as Slot, keep: true })))
+  }
+
+  function otherIdea(i: number) {
+    if (!ideas) return
+    const taken = new Set(ideas.map((x) => x.suggestion.recipe.id))
+    const cur = ideas[i]
+    const ranked = rankRecipes(recipes, categories, [...history, ...(items ?? [])], cur.day, `${salt}-${Date.now()}`)
+    const next = ranked.find((s) => !taken.has(s.recipe.id))
+    if (next) setIdeas(ideas.map((x, j) => (j === i ? { ...x, suggestion: next, keep: true } : x)))
+  }
+
+  async function acceptIdeas() {
+    for (const x of (ideas ?? []).filter((x) => x.keep)) {
+      const item = await run(() => addPlanItem({ day: x.day, slot: x.slot, recipe_id: x.suggestion.recipe.id }))
+      if (item) setItems((xs) => [...(xs ?? []), item])
+    }
+    setIdeas(null)
   }
 
   async function remove(id: string) {
@@ -162,7 +206,38 @@ export default function Planning() {
         </div>
         {!isCurrent && <button className="btn ghost small" onClick={() => setParams({})}>Aujourd’hui</button>}
         <button className="btn ghost small" onClick={() => setShowSettings(!showSettings)}>⚙️ Réglages</button>
+        <button className="btn small" onClick={() => suggestMeals()} disabled={!items}>💡 Proposer des repas</button>
       </div>
+
+      {ideas && (
+        <section className="card ideas">
+          <h2>💡 Idées pour les cases vides</h2>
+          {ideas.length === 0 ? (
+            <p className="muted small">Aucune case vide à venir sur cette période (ou pas encore assez de recettes).</p>
+          ) : (
+            <ul>
+              {ideas.map((x, i) => (
+                <li key={x.day + x.slot} className={x.keep ? '' : 'off'}>
+                  <label className="check">
+                    <input type="checkbox" checked={x.keep} onChange={(e) => setIdeas(ideas.map((y, j) => (j === i ? { ...y, keep: e.target.checked } : y)))} />
+                    <span className="idea-when">{formatRow(parseISODate(x.day))} · {SLOT_LABELS[x.slot]}</span>
+                  </label>
+                  <Link to={`/recette/${x.suggestion.recipe.id}`} className="idea-title">{x.suggestion.recipe.title}</Link>
+                  {x.suggestion.reasons.length > 0 && <span className="muted small">{x.suggestion.reasons.slice(0, 2).join(' · ')}</span>}
+                  <button className="icon" onClick={() => otherIdea(i)} title="Une autre idée" aria-label="Une autre idée">🔄</button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="row">
+            {ideas.some((x) => x.keep) && (
+              <button className="btn primary small" onClick={acceptIdeas}>Ajouter au planning ({ideas.filter((x) => x.keep).length})</button>
+            )}
+            <button className="btn small" onClick={() => { setSalt(salt + 1); suggestMeals(salt + 1) }}>Autres idées</button>
+            <button className="btn ghost small" onClick={() => setIdeas(null)}>Fermer</button>
+          </div>
+        </section>
+      )}
 
       {showSettings && settings && (
         <section className="card stack settings">
