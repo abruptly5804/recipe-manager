@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import MealAdder from '../components/MealAdder'
 import {
-  addDays, addMonths, addPlanItem, daysInMonth, DEFAULT_SETTINGS, formatMonth, formatRow, formatShort,
+  addDays, addMonths, addPlanItem, daysInMonth, DEFAULT_SETTINGS, formatCard, formatMonth, formatRow, formatShort,
   getPlanningSettings, listPlan, movePlanItem, parseISODate, periodStart, removePlanItem, savePlanningSettings,
   SLOT_LABELS, SLOTS, toISODate, WEEKDAYS, type PlanItem, type PlanningSettings, type Slot,
 } from '../lib/planning'
@@ -94,6 +94,32 @@ export default function Planning() {
     label: `${formatRow(d)} – ${SLOT_LABELS[s].toLowerCase()}`,
   })))
 
+  function renderMeal(m: PlanItem, key: string) {
+    const r = m.recipe_id ? byId.get(m.recipe_id) : null
+    return (
+      <div key={m.id} className="meal">
+        {r ? <Link to={`/recette/${r.id}`}>{r.title}</Link> : <em>{m.note ?? '…'}</em>}
+        <span className="move" title="Déplacer">⇄
+          <select value={key} aria-label="Déplacer" onChange={(e) => move(m, e.target.value)}>
+            {slotOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+        </span>
+        <button className="icon" onClick={() => remove(m.id)} aria-label="Retirer">✕</button>
+      </div>
+    )
+  }
+
+  function renderAdder(iso: string, slot: Slot) {
+    return (
+      <MealAdder
+        recipes={recipes}
+        onPickRecipe={(id) => add(iso, slot, { recipe_id: id })}
+        onNote={(note) => add(iso, slot, { note })}
+        onClose={() => setAdding(null)}
+      />
+    )
+  }
+
   const isCurrent = from <= today && today <= to
   const title = monthly
     ? formatMonth(start)
@@ -110,6 +136,10 @@ export default function Planning() {
         <div className="segmented" role="group" aria-label="Affichage">
           <button className={!monthly ? 'on' : ''} onClick={() => updateSettings({ ...cfg, view: 'semaine' })}>Semaine</button>
           <button className={monthly ? 'on' : ''} onClick={() => updateSettings({ ...cfg, view: 'mois' })}>Mois</button>
+        </div>
+        <div className="segmented" role="group" aria-label="Présentation">
+          <button className={cfg.layout === 'tableau' ? 'on' : ''} onClick={() => updateSettings({ ...cfg, layout: 'tableau' })}>Tableau</button>
+          <button className={cfg.layout === 'cartes' ? 'on' : ''} onClick={() => updateSettings({ ...cfg, layout: 'cartes' })}>Cartes</button>
         </div>
         {!isCurrent && <button className="btn ghost small" onClick={() => setParams({})}>Aujourd’hui</button>}
         <button className="btn ghost small" onClick={() => setShowSettings(!showSettings)}>⚙️ Réglages</button>
@@ -155,7 +185,30 @@ export default function Planning() {
       )}
 
       {error && <p className="error">{error}</p>}
-      {!items ? <p className="muted">Chargement…</p> : (
+      {!items ? <p className="muted">Chargement…</p> : cfg.layout === 'cartes' ? (
+        <div className="week" style={{ ['--cols' as string]: monthly ? 7 : Math.min(cfg.days, 7) }}>
+          {days.map((d) => {
+            const iso = toISODate(d)
+            return (
+              <section key={iso} className={`day card ${iso === today ? 'today' : ''} ${iso < today ? 'past' : ''}`}>
+                <h2 title={formatCard(d)}>{formatCard(d)}</h2>
+                {columns.map((slot) => {
+                  const key = `${iso}|${slot}`
+                  return (
+                    <div key={slot} className="slot">
+                      <span className="slot-label">{SLOT_LABELS[slot]}</span>
+                      {items.filter((x) => x.day === iso && x.slot === slot).map((m) => renderMeal(m, key))}
+                      {adding === key
+                        ? renderAdder(iso, slot)
+                        : <button className="add-meal" onClick={() => setAdding(key)}>+ ajouter</button>}
+                    </div>
+                  )
+                })}
+              </section>
+            )
+          })}
+        </div>
+      ) : (
         <div className="plan-table-wrap">
           <table className="plan-table">
             <thead>
@@ -178,20 +231,7 @@ export default function Planning() {
                         const meals = items.filter((x) => x.day === iso && x.slot === slot)
                         return (
                           <td key={slot} className={adding === key ? 'active' : ''}>
-                            {meals.map((m) => {
-                              const r = m.recipe_id ? byId.get(m.recipe_id) : null
-                              return (
-                                <div key={m.id} className="meal">
-                                  {r ? <Link to={`/recette/${r.id}`}>{r.title}</Link> : <em>{m.note ?? '…'}</em>}
-                                  <span className="move" title="Déplacer">⇄
-                                    <select value={key} aria-label="Déplacer" onChange={(e) => move(m, e.target.value)}>
-                                      {slotOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                                    </select>
-                                  </span>
-                                  <button className="icon" onClick={() => remove(m.id)} aria-label="Retirer">✕</button>
-                                </div>
-                              )
-                            })}
+                            {meals.map((m) => renderMeal(m, key))}
                             <button className="add-meal" onClick={() => setAdding(adding === key ? null : key)} aria-label={`Ajouter au ${SLOT_LABELS[slot].toLowerCase()}`}>+</button>
                           </td>
                         )
@@ -201,12 +241,7 @@ export default function Planning() {
                       <tr className="adder-row">
                         <td colSpan={columns.length + 1}>
                           <p className="small muted">{formatRow(d)} – {SLOT_LABELS[adding!.split('|')[1] as Slot]}</p>
-                          <MealAdder
-                            recipes={recipes}
-                            onPickRecipe={(id) => add(iso, adding!.split('|')[1] as Slot, { recipe_id: id })}
-                            onNote={(note) => add(iso, adding!.split('|')[1] as Slot, { note })}
-                            onClose={() => setAdding(null)}
-                          />
+                          {renderAdder(iso, adding!.split('|')[1] as Slot)}
                         </td>
                       </tr>
                     )}

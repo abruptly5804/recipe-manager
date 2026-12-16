@@ -6,15 +6,17 @@ export const SLOT_LABELS: Record<Slot, string> = { matin: 'Petit-déjeuner', mid
 
 // Réglages du planning, propres à chaque compte (stockés dans le profil Supabase de l'utilisateur).
 export type PlanView = 'semaine' | 'mois'
+export type PlanLayout = 'tableau' | 'cartes'
 
 export interface PlanningSettings {
   view: PlanView
+  layout: PlanLayout
   startDay: number // jour de début en vue semaine, comme Date.getDay() : 0 = dimanche, 1 = lundi…
   days: number // nombre de jours en vue semaine
   slots: Slot[] // repas affichés
 }
 
-export const DEFAULT_SETTINGS: PlanningSettings = { view: 'semaine', startDay: 1, days: 7, slots: ['midi', 'soir'] }
+export const DEFAULT_SETTINGS: PlanningSettings = { view: 'semaine', layout: 'tableau', startDay: 1, days: 7, slots: ['midi', 'soir'] }
 export const WEEKDAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']
 
 function sanitize(v: Partial<PlanningSettings> | null | undefined): PlanningSettings {
@@ -22,6 +24,7 @@ function sanitize(v: Partial<PlanningSettings> | null | undefined): PlanningSett
   if (!v) return d
   return {
     view: v.view === 'mois' ? 'mois' : 'semaine',
+    layout: v.layout === 'cartes' ? 'cartes' : 'tableau',
     startDay: Number.isInteger(v.startDay) && v.startDay! >= 0 && v.startDay! <= 6 ? v.startDay! : d.startDay,
     days: Number.isInteger(v.days) && v.days! >= 1 && v.days! <= 14 ? v.days! : d.days,
     slots: Array.isArray(v.slots) && v.slots.length ? SLOTS.filter((x) => v.slots!.includes(x)) : d.slots,
@@ -76,11 +79,13 @@ export const mondayOf = (d: Date) => periodStart(d, 1)
 const dayFmt = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
 const shortFmt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' })
 const rowFmt = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric' })
+const cardFmt = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'short' })
 const monthFmt = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' })
 
 export const formatDay = (d: Date) => dayFmt.format(d)
 export const formatShort = (d: Date) => shortFmt.format(d)
 export const formatRow = (d: Date) => rowFmt.format(d) // « mer. 16 »
+export const formatCard = (d: Date) => cardFmt.format(d) // « mercredi 16 déc. »
 export const formatMonth = (d: Date) => monthFmt.format(d) // « décembre 2026 »
 
 export function addMonths(d: Date, n: number): Date {

@@ -98,7 +98,8 @@ legend { font-weight: 600; }
 .week { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; }
 @media (min-width: 1100px) { .week { grid-template-columns: repeat(var(--cols, 7), 1fr); } .planning { max-width: 1400px; } }
 .day { padding: 12px; }
-.day h2 { margin: 0 0 8px; font-size: 1rem; text-transform: capitalize; }
+.day h2 { margin: 0 0 8px; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.day h2::first-letter { text-transform: uppercase; }
 .day.today { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .day.past { opacity: .7; }
 .slot { border-top: 1px dashed var(--line); padding: 6px 0; }
@@ -134,7 +135,8 @@ legend { font-weight: 600; }
 .plan-table th, .plan-table td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
 .plan-table thead th { font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); background: var(--bg); }
 .plan-table td + td, .plan-table th + td, .plan-table thead th + th { border-left: 1px solid var(--line); }
-.plan-table .col-day { width: 78px; white-space: nowrap; font-weight: 600; font-size: .9rem; text-transform: capitalize; }
+.plan-table .col-day { width: 78px; white-space: nowrap; font-weight: 600; font-size: .9rem; }
+.plan-table .col-day::first-letter { text-transform: uppercase; }
 .plan-table tr.today { background: var(--accent-soft); }
 .plan-table tr.today .col-day { color: var(--accent); }
 .plan-table tr.past { opacity: .6; }
