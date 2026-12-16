@@ -1,0 +1,48 @@
+import { useEffect, useState } from 'react'
+import type { Session } from '@supabase/supabase-js'
+import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
+import { isConfigured, supabase } from './lib/supabase'
+import Login from './pages/Login'
+import RecipeList from './pages/RecipeList'
+import RecipeView from './pages/RecipeView'
+import RecipeEdit from './pages/RecipeEdit'
+
+export default function App() {
+  const [session, setSession] = useState<Session | null | undefined>(undefined)
+
+  useEffect(() => {
+    if (!isConfigured) return
+    supabase.auth.getSession().then(({ data }) => setSession(data.session))
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s))
+    return () => data.subscription.unsubscribe()
+  }, [])
+
+  if (!isConfigured) {
+    return (
+      <main className="page narrow">
+        <h1>Configuration manquante</h1>
+        <p>Renseignez VITE_SUPABASE_URL et VITE_SUPABASE_ANON_KEY (voir README).</p>
+      </main>
+    )
+  }
+  if (session === undefined) return <main className="page narrow muted">Chargement…</main>
+  if (!session) return <Login />
+
+  return (
+    <BrowserRouter>
+      <header className="topbar">
+        <Link to="/" className="brand">🍲 Nos recettes</Link>
+        <nav>
+          <Link to="/nouvelle" className="btn primary small">+ Recette</Link>
+          <button className="btn ghost small" onClick={() => supabase.auth.signOut()}>Déconnexion</button>
+        </nav>
+      </header>
+      <Routes>
+        <Route path="/" element={<RecipeList />} />
+        <Route path="/nouvelle" element={<RecipeEdit />} />
+        <Route path="/recette/:id" element={<RecipeView />} />
+        <Route path="/recette/:id/modifier" element={<RecipeEdit />} />
+      </Routes>
+    </BrowserRouter>
+  )
+}
