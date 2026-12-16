@@ -237,3 +237,5 @@ select option.opt-parent { font-weight: 700; }
 .shop-details .qty { flex: 1; } .shop-details .unit { flex: 1; }
 .shop-photo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .shop-photo img { max-width: 220px; max-height: 220px; border-radius: 10px; display: block; }
+.emoji-btn { border: 1px solid var(--line); background: var(--card); border-radius: 8px; width: 34px; height: 30px; font-size: 1.05rem; cursor: pointer; padding: 0; }
+.shop-group h2 .aisle-emoji { font-size: 1.2rem; margin-right: 2px; }

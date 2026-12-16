@@ -6,8 +6,8 @@ import AisleManager from '../components/AisleManager'
 import ShoppingDetails from '../components/ShoppingDetails'
 import { deletePhoto } from '../lib/recipes'
 import {
-  addShopping, AISLES, formatQuantity, getAisleMemory, getAisles, ingredientKey, listShopping, OTHER, rememberAisle, removeShopping,
-  updateShopping, type AisleMemory, type ShoppingItem,
+  addShopping, aisleEmoji, AISLES, formatQuantity, getAisleEmojis, getAisleMemory, getAisles, ingredientKey, listShopping, OTHER, rememberAisle, removeShopping,
+  updateShopping, type AisleEmojis, type AisleMemory, type ShoppingItem,
 } from '../lib/shopping'
 import type { Recipe } from '../lib/types'
 
@@ -32,6 +32,7 @@ export default function Shopping() {
   const [aisles, setAisles] = useState<string[]>([...AISLES])
   const [memory, setMemory] = useState<AisleMemory>({})
   const [manage, setManage] = useState(false)
+  const [emojis, setEmojis] = useState<AisleEmojis>({})
   const [open, setOpen] = useState<string | null>(null) // article dont les détails sont ouverts
 
   useEffect(() => {
@@ -39,6 +40,7 @@ export default function Shopping() {
     listRecipes().then(setRecipes).catch(() => {})
     getAisles().then(setAisles).catch(() => {})
     getAisleMemory().then(setMemory).catch(() => {})
+    getAisleEmojis().then(setEmojis).catch(() => {})
   }, [])
 
   const byId = useMemo(() => new Map(recipes.map((r) => [r.id, r])), [recipes])
@@ -151,7 +153,7 @@ export default function Shopping() {
         {r && <Link to={`/recette/${r.id}`} className="shop-from small muted">{r.title}</Link>}
         {!it.checked && (
           <select className="shop-aisle" value={aisleOf(it)} onChange={(e) => setAisle(it, e.target.value)} aria-label="Rayon">
-            {aisles.map((a) => <option key={a}>{a}</option>)}
+            {aisles.map((a) => <option key={a} value={a}>{`${aisleEmoji(a, emojis)} ${a}`.trim()}</option>)}
           </select>
         )}
         <button className="icon" onClick={() => remove([it.id])} aria-label="Retirer">✕</button>
@@ -177,6 +179,8 @@ export default function Shopping() {
         <AisleManager
           aisles={aisles}
           memory={memory}
+          emojis={emojis}
+          onEmojis={setEmojis}
           onChange={(a, m, renamed) => {
             setAisles(a)
             setMemory(m)
@@ -231,7 +235,7 @@ export default function Shopping() {
         <>
           {groups.map((g) => (
             <section key={g.aisle} className="shop-group">
-              <h2>{g.aisle} <span className="muted small">{g.list.length}</span></h2>
+              <h2><span className="aisle-emoji">{aisleEmoji(g.aisle, emojis)}</span> {g.aisle} <span className="muted small">{g.list.length}</span></h2>
               <ul className="shop-list">{g.list.map(renderItem)}</ul>
             </section>
           ))}

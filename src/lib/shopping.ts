@@ -76,6 +76,31 @@ export async function saveAisles(list: string[]) {
   await setSetting(AISLES_KEY, list.filter((a) => a !== OTHER))
 }
 
+// Emoji de chaque rayon : choisi par vous (settings « courses:emojis »), sinon deviné d'après le nom.
+const EMOJIS_KEY = 'courses:emojis'
+const DEFAULT_EMOJIS: [string, string][] = [
+  ['fruit', '🥕'], ['legume', '🥕'], ['boucherie', '🥩'], ['viande', '🥩'], ['poisson', '🐟'], ['cremerie', '🧀'],
+  ['fromage', '🧀'], ['oeuf', '🥚'], ['boulangerie', '🥖'], ['pain', '🥖'], ['conserve', '🥫'], ['sauce', '🥫'],
+  ['epice', '🧂'], ['condiment', '🧂'], ['surgele', '🧊'], ['boisson', '🧃'], ['vin', '🍷'], ['maison', '🧽'],
+  ['entretien', '🧽'], ['menage', '🧽'], ['hygiene', '🧴'], ['beaute', '🧴'], ['puericulture', '🍼'], ['bebe', '🍼'],
+  ['animal', '🐾'], ['animaux', '🐾'], ['petit-dejeuner', '🥣'], ['cereale', '🥣'], ['sucre', '🍬'], ['biscuit', '🍪'],
+  ['apero', '🥨'], ['bio', '🌱'], ['epicerie', '🛒'], ['traiteur', '🥗'], ['frais', '🥛'], ['lait', '🥛'],
+  ['papeterie', '✏️'], ['pharmacie', '💊'], ['autre', '📦'],
+]
+export type AisleEmojis = Record<string, string>
+export function aisleEmoji(aisle: string, custom: AisleEmojis = {}): string {
+  if (custom[aisle] !== undefined) return custom[aisle]
+  const n = normalize(aisle)
+  return DEFAULT_EMOJIS.find(([k]) => n.includes(k))?.[1] ?? '🛒'
+}
+export async function getAisleEmojis(): Promise<AisleEmojis> {
+  const m = await getSetting<AisleEmojis>(EMOJIS_KEY, {})
+  return m && typeof m === 'object' && !Array.isArray(m) ? m : {}
+}
+export async function saveAisleEmojis(m: AisleEmojis) {
+  await setSetting(EMOJIS_KEY, m)
+}
+
 export type AisleMemory = Record<string, string>
 export async function getAisleMemory(): Promise<AisleMemory> {
   const m = await getSetting<AisleMemory>(MEMORY_KEY, {})

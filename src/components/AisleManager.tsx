@@ -1,15 +1,17 @@
 import { useState, type FormEvent } from 'react'
-import { OTHER, renameAisleOnItems, saveAisleMemory, saveAisles, type AisleMemory } from '../lib/shopping'
+import { aisleEmoji, OTHER, renameAisleOnItems, saveAisleEmojis, saveAisleMemory, saveAisles, type AisleEmojis, type AisleMemory } from '../lib/shopping'
 
 interface Props {
   aisles: string[]
   memory: AisleMemory
+  emojis: AisleEmojis
+  onEmojis: (m: AisleEmojis) => void
   onChange: (aisles: string[], memory: AisleMemory, renamed?: { from: string; to: string }) => void
   onError: (msg: string) => void
 }
 
 // Rayons du magasin : ajout, renommage, suppression et ordre (celui du parcours en magasin). Partagés à deux.
-export default function AisleManager({ aisles, memory, onChange, onError }: Props) {
+export default function AisleManager({ aisles, memory, emojis, onEmojis, onChange, onError }: Props) {
   const [name, setName] = useState('')
   const own = aisles.filter((a) => a !== OTHER)
 
@@ -44,6 +46,11 @@ export default function AisleManager({ aisles, memory, onChange, onError }: Prop
     const n = prompt('Nouveau nom du rayon', a)?.trim()
     if (!n || n === a || aisles.includes(n)) return
     const mem = Object.fromEntries(Object.entries(memory).map(([k, v]) => [k, v === a ? n : v]))
+    if (emojis[a] !== undefined) {
+      const m = { ...emojis, [n]: emojis[a] }
+      delete m[a]
+      saveAisleEmojis(m).then(() => onEmojis(m)).catch(() => {})
+    }
     save(own.map((x) => (x === a ? n : x)), mem, { from: a, to: n })
   }
 
@@ -51,6 +58,18 @@ export default function AisleManager({ aisles, memory, onChange, onError }: Prop
     if (!confirm(`Supprimer le rayon « ${a} » ? Ses articles passeront dans « ${OTHER} ».`)) return
     const mem = Object.fromEntries(Object.entries(memory).filter(([, v]) => v !== a))
     save(own.filter((x) => x !== a), mem, { from: a, to: OTHER })
+  }
+
+  async function changeEmoji(a: string) {
+    const e = prompt(`Emoji du rayon « ${a} » (laisse vide pour aucun)`, aisleEmoji(a, emojis))
+    if (e === null) return
+    const m = { ...emojis, [a]: [...e.trim()].slice(0, 2).join('') }
+    try {
+      await saveAisleEmojis(m)
+      onEmojis(m)
+    } catch (err) {
+      onError((err as Error).message)
+    }
   }
 
   const remembered = (a: string) => Object.values(memory).filter((v) => v === a).length
@@ -65,13 +84,14 @@ export default function AisleManager({ aisles, memory, onChange, onError }: Prop
               <button className="icon" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Monter">↑</button>
               <button className="icon" disabled={i === own.length - 1} onClick={() => move(i, 1)} aria-label="Descendre">↓</button>
             </span>
+            <button className="emoji-btn" onClick={() => changeEmoji(a)} title="Changer l’emoji">{aisleEmoji(a, emojis) || '＋'}</button>
             <span className="aisle-name">{a}</span>
             {remembered(a) > 0 && <span className="muted small" title="Produits mémorisés dans ce rayon">{remembered(a)} mémorisé{remembered(a) > 1 ? 's' : ''}</span>}
             <button className="btn ghost small" onClick={() => rename(a)}>Renommer</button>
             <button className="icon" onClick={() => remove(a)} aria-label="Supprimer">✕</button>
           </li>
         ))}
-        <li className="muted"><span className="aisle-name">{OTHER} (toujours en dernier)</span></li>
+        <li className="muted"><button className="emoji-btn" onClick={() => changeEmoji(OTHER)} title="Changer l’emoji">{aisleEmoji(OTHER, emojis) || '＋'}</button><span className="aisle-name">{OTHER} (toujours en dernier)</span></li>
       </ul>
       <form className="shop-add" onSubmit={add}>
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nouveau rayon, ex. Puériculture" />
