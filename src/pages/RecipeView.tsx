@@ -53,11 +53,7 @@ export default function RecipeView() {
 
   return (
     <main className="page recipe">
-      {recipe.photo_url && (
-        <div className="hero-wrap" style={{ backgroundImage: `url("${recipe.photo_url}")` }}>
-          <img className="hero" src={recipe.photo_url} alt="" />
-        </div>
-      )}
+      {recipe.photo_url && <img className="hero" src={recipe.photo_url} alt="" />}
       {recipe.category_id && (
         <Link to={`/recettes?cat=${recipe.category_id}`} className="category-crumb">{categoryLabel(cats, recipe.category_id)}</Link>
       )}
