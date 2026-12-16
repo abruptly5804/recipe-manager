@@ -2,8 +2,10 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { addDays, formatShort, listPlan, parseISODate, toISODate } from '../lib/planning'
 import { listRecipes } from '../lib/recipes'
+import AisleManager from '../components/AisleManager'
 import {
-  addShopping, AISLES, ingredientKey, listShopping, removeShopping, updateShopping, type ShoppingItem,
+  addShopping, AISLES, getAisleMemory, getAisles, ingredientKey, listShopping, OTHER, rememberAisle, removeShopping,
+  updateShopping, type AisleMemory, type ShoppingItem,
 } from '../lib/shopping'
 import type { Recipe } from '../lib/types'
 
@@ -25,10 +27,15 @@ export default function Shopping() {
   const [from, setFrom] = useState(toISODate(new Date()))
   const [to, setTo] = useState(toISODate(addDays(new Date(), 6)))
   const [proposals, setProposals] = useState<Proposal[] | null>(null)
+  const [aisles, setAisles] = useState<string[]>([...AISLES])
+  const [memory, setMemory] = useState<AisleMemory>({})
+  const [manage, setManage] = useState(false)
 
   useEffect(() => {
     listShopping().then(setItems).catch((e) => setError(e.message))
     listRecipes().then(setRecipes).catch(() => {})
+    getAisles().then(setAisles).catch(() => {})
+    getAisleMemory().then(setMemory).catch(() => {})
   }, [])
 
   const byId = useMemo(() => new Map(recipes.map((r) => [r.id, r])), [recipes])
@@ -63,7 +70,7 @@ export default function Shopping() {
 
   async function confirmProposals() {
     const chosen = (proposals ?? []).filter((p) => p.keep)
-    const added = await run(() => addShopping(chosen.map(({ label, recipe_id, plan_day }) => ({ label, recipe_id, plan_day }))))
+    const added = await run(() => addShopping(chosen.map(({ label, recipe_id, plan_day }) => ({ label, recipe_id, plan_day })), memory, aisles))
     if (added) {
       setItems((xs) => [...(xs ?? []), ...added])
       setProposals(null)
@@ -74,7 +81,7 @@ export default function Shopping() {
     e.preventDefault()
     // Plusieurs articles d'un coup, séparés par des virgules ou des retours à la ligne.
     const labels = text.split(/[,\n]/).map((s) => s.trim()).filter(Boolean)
-    const added = await run(() => addShopping(labels.map((label) => ({ label }))))
+    const added = await run(() => addShopping(labels.map((label) => ({ label })), memory, aisles))
     if (added) {
       setItems((xs) => [...(xs ?? []), ...added])
       setText('')
@@ -89,6 +96,9 @@ export default function Shopping() {
   async function setAisle(it: ShoppingItem, aisle: string) {
     setItems((xs) => (xs ?? []).map((x) => (x.id === it.id ? { ...x, aisle } : x)))
     await run(() => updateShopping(it.id, { aisle }))
+    // L'appli retient ce choix pour ce produit (et le corrige si le produit change de rayon).
+    const m = await run(() => rememberAisle(it.label, aisle))
+    if (m) setMemory(m)
   }
 
   async function remove(ids: string[]) {
@@ -98,7 +108,8 @@ export default function Shopping() {
 
   const todo = (items ?? []).filter((i) => !i.checked)
   const done = (items ?? []).filter((i) => i.checked)
-  const groups = AISLES.map((a) => ({ aisle: a, list: todo.filter((i) => (i.aisle ?? 'Autre') === a) }))
+  const aisleOf = (i: ShoppingItem) => (i.aisle && aisles.includes(i.aisle) ? i.aisle : OTHER)
+  const groups = aisles.map((a) => ({ aisle: a, list: todo.filter((i) => aisleOf(i) === a) }))
     .filter((g) => g.list.length)
   // Doublons (même ingrédient venant de plusieurs recettes) : signalés pour qu'on additionne les quantités.
   const dupCount = useMemo(() => {
@@ -118,8 +129,8 @@ export default function Shopping() {
         </label>
         {r && <Link to={`/recette/${r.id}`} className="shop-from small muted">{r.title}</Link>}
         {!it.checked && (
-          <select className="shop-aisle" value={it.aisle ?? 'Autre'} onChange={(e) => setAisle(it, e.target.value)} aria-label="Rayon">
-            {AISLES.map((a) => <option key={a}>{a}</option>)}
+          <select className="shop-aisle" value={aisleOf(it)} onChange={(e) => setAisle(it, e.target.value)} aria-label="Rayon">
+            {aisles.map((a) => <option key={a}>{a}</option>)}
           </select>
         )}
         <button className="icon" onClick={() => remove([it.id])} aria-label="Retirer">✕</button>
@@ -129,7 +140,22 @@ export default function Shopping() {
 
   return (
     <main className="page narrow shopping">
-      <h1>Liste de courses</h1>
+      <div className="section-head">
+        <h1>Liste de courses</h1>
+        <button className="btn ghost small" onClick={() => setManage(!manage)}>🏷️ Rayons</button>
+      </div>
+      {manage && (
+        <AisleManager
+          aisles={aisles}
+          memory={memory}
+          onChange={(a, m, renamed) => {
+            setAisles(a)
+            setMemory(m)
+            if (renamed) setItems((xs) => (xs ?? []).map((x) => (x.aisle === renamed.from ? { ...x, aisle: renamed.to } : x)))
+          }}
+          onError={setError}
+        />
+      )}
       {error && <p className="error">{error}</p>}
 
       <form className="shop-add" onSubmit={addManual}>

@@ -223,3 +223,8 @@ select option.opt-parent { font-weight: 700; }
 .shop-aisle { width: auto; max-width: 9.5rem; margin: 0; padding: 4px 6px; font-size: .8rem; }
 @media (max-width: 560px) { .shop-from { display: none; } .shop-aisle { max-width: 6.5rem; } }
 @media (max-width: 640px) { .topbar { flex-wrap: wrap; gap: 6px; } .topbar nav { overflow-x: auto; max-width: 100%; } .topbar nav .btn { white-space: nowrap; } }
+.aisle-manager { margin-bottom: 12px; }
+.aisle-list { list-style: none; padding: 0; margin: 8px 0; }
+.aisle-list li { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-top: 1px solid var(--line); }
+.aisle-list li:first-child { border-top: 0; }
+.aisle-name { flex: 1; }

@@ -38,8 +38,55 @@ const KEYWORDS: Record<string, string[]> = {
   'Boissons': ['vin', 'biere', 'jus', 'eau gazeuse', 'cidre'],
 }
 
-// Devine le rayon d'un ingrédient à partir de mots-clés (le mot le plus long l'emporte : « lait de coco » avant « lait »).
-export function guessAisle(label: string): string {
+// Rayons du foyer (ordre du magasin) et rayon retenu pour chaque produit, partagés dans la table settings.
+const AISLES_KEY = 'courses:rayons'
+const MEMORY_KEY = 'courses:memoire'
+export const OTHER = 'Autre'
+
+async function getSetting<T>(key: string, fallback: T): Promise<T> {
+  const { data } = await supabase.from('settings').select('value').eq('key', key).maybeSingle()
+  return (data?.value as T) ?? fallback
+}
+async function setSetting(key: string, value: unknown) {
+  const { error } = await supabase.from('settings').upsert({ key, value, updated_at: new Date().toISOString() })
+  if (error) throw error
+}
+
+// « Autre » reste toujours présent, en dernier.
+export async function getAisles(): Promise<string[]> {
+  const list = await getSetting<string[]>(AISLES_KEY, [...AISLES])
+  return [...(Array.isArray(list) ? list : [...AISLES]).filter((a) => a !== OTHER), OTHER]
+}
+export async function saveAisles(list: string[]) {
+  await setSetting(AISLES_KEY, list.filter((a) => a !== OTHER))
+}
+
+export type AisleMemory = Record<string, string>
+export async function getAisleMemory(): Promise<AisleMemory> {
+  const m = await getSetting<AisleMemory>(MEMORY_KEY, {})
+  return m && typeof m === 'object' && !Array.isArray(m) ? m : {}
+}
+// Retient (ou corrige) le rayon d'un produit pour les prochaines fois.
+export async function rememberAisle(label: string, aisle: string): Promise<AisleMemory> {
+  const m = await getAisleMemory()
+  m[ingredientKey(label)] = aisle
+  await setSetting(MEMORY_KEY, m)
+  return m
+}
+export async function saveAisleMemory(m: AisleMemory) {
+  await setSetting(MEMORY_KEY, m)
+}
+
+// Rayon d'un ingrédient : d'abord celui que vous avez choisi la dernière fois, sinon deviné par mots-clés
+// (le mot le plus long l'emporte : « lait de coco » avant « lait »), et seulement parmi vos rayons.
+export function guessAisle(label: string, memory: AisleMemory = {}, aisles: string[] = [...AISLES]): string {
+  const remembered = memory[ingredientKey(label)]
+  if (remembered && aisles.includes(remembered)) return remembered
+  const g = keywordAisle(label)
+  return aisles.includes(g) ? g : OTHER
+}
+
+function keywordAisle(label: string): string {
   const s = ` ${normalize(label).replace(/[^a-z0-9œ ]/g, ' ')} `
   let best: { aisle: string; len: number } | null = null
   for (const [aisle, words] of Object.entries(KEYWORDS)) {
@@ -71,9 +118,13 @@ export async function listShopping(): Promise<ShoppingItem[]> {
   return data as ShoppingItem[]
 }
 
-export async function addShopping(items: { label: string; recipe_id?: string | null; plan_day?: string | null }[]): Promise<ShoppingItem[]> {
+export async function addShopping(
+  items: { label: string; recipe_id?: string | null; plan_day?: string | null }[],
+  memory: AisleMemory = {},
+  aisles: string[] = [...AISLES],
+): Promise<ShoppingItem[]> {
   if (!items.length) return []
-  const rows = items.map((i) => ({ label: i.label.trim(), aisle: guessAisle(i.label), recipe_id: i.recipe_id ?? null, plan_day: i.plan_day ?? null }))
+  const rows = items.map((i) => ({ label: i.label.trim(), aisle: guessAisle(i.label, memory, aisles), recipe_id: i.recipe_id ?? null, plan_day: i.plan_day ?? null }))
   const { data, error } = await supabase.from('shopping_items').insert(rows).select(COLS)
   if (error) throw error
   return data as ShoppingItem[]
@@ -81,6 +132,11 @@ export async function addShopping(items: { label: string; recipe_id?: string | n
 
 export async function updateShopping(id: string, patch: Partial<Pick<ShoppingItem, 'checked' | 'aisle' | 'label'>>) {
   const { error } = await supabase.from('shopping_items').update(patch).eq('id', id)
+  if (error) throw error
+}
+
+export async function renameAisleOnItems(from: string, to: string) {
+  const { error } = await supabase.from('shopping_items').update({ aisle: to }).eq('aisle', from)
   if (error) throw error
 }
 
