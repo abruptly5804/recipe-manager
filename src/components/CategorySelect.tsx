@@ -8,21 +8,17 @@ interface Props {
   className?: string
 }
 
-// Liste déroulante groupée : chaque catégorie principale, puis ses sous-catégories.
+// Liste déroulante : chaque catégorie principale (en gras, cliquable), puis ses sous-catégories en retrait.
 export default function CategorySelect({ categories, value, onChange, emptyLabel, className }: Props) {
   return (
     <select className={className} value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}>
       <option value="">{emptyLabel}</option>
-      {categoryTree(categories).map((p) =>
-        p.children.length === 0 ? (
-          <option key={p.id} value={p.id}>{p.name}</option>
-        ) : (
-          <optgroup key={p.id} label={p.name}>
-            <option value={p.id}>{p.name} (toutes)</option>
-            {p.children.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </optgroup>
-        ),
-      )}
+      {categoryTree(categories).flatMap((p) => [
+        <option key={p.id} value={p.id} className="opt-parent" style={{ fontWeight: 700 }}>{p.name}</option>,
+        ...p.children.map((c) => (
+          <option key={c.id} value={c.id} className="opt-child">{'\u00A0\u00A0\u00A0\u00A0'}{c.name}</option>
+        )),
+      ])}
     </select>
   )
 }

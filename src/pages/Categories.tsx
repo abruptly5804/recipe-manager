@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { addCategory, deleteCategory, listCategories, listRecipes, renameCategory } from '../lib/recipes'
+import { addCategory, deleteCategory, listCategories, listRecipes, renameCategory, saveCategoryOrder } from '../lib/recipes'
 import { categoryTree, type Category } from '../lib/types'
 
 export default function Categories() {
@@ -54,15 +54,38 @@ export default function Categories() {
 
   const tree = categoryTree(cats)
 
+  // Monter / descendre une catégorie parmi ses voisines, puis enregistrer l'ordre complet.
+  function moveCat(siblings: Category[], i: number, dir: -1 | 1) {
+    const j = i + dir
+    if (j < 0 || j >= siblings.length) return
+    const swapped = [...siblings]
+    ;[swapped[i], swapped[j]] = [swapped[j], swapped[i]]
+    const order = tree.flatMap((p) => {
+      const top = siblings === tree ? (swapped[tree.indexOf(p)] as typeof p) : p
+      const kids = siblings === p.children ? swapped : top.children
+      return [top.id, ...kids.map((c) => c.id)]
+    })
+    run(() => saveCategoryOrder(order))
+  }
+
+  const arrows = (siblings: Category[], i: number) => (
+    <span className="order-btns">
+      <button className="icon" disabled={i === 0} onClick={() => moveCat(siblings, i, -1)} aria-label="Monter">↑</button>
+      <button className="icon" disabled={i === siblings.length - 1} onClick={() => moveCat(siblings, i, 1)} aria-label="Descendre">↓</button>
+    </span>
+  )
+
   return (
     <main className="page narrow">
       <h1>Catégories</h1>
+      <p className="muted small">Les flèches ↑ ↓ règlent l’ordre d’affichage partout dans l’appli (filtres, fiche recette…), pour vous deux.</p>
       {error && <p className="error">{error}</p>}
 
       <ul className="cat-tree">
-        {tree.map((p) => (
+        {tree.map((p, pi) => (
           <li key={p.id}>
             <div className="cat-row">
+              {arrows(tree, pi)}
               <strong>{p.name}</strong>
               <span className="muted small">{counts.get(p.id) ?? 0}</span>
               <button className="btn ghost small" onClick={() => rename(p)}>Renommer</button>
@@ -70,8 +93,9 @@ export default function Categories() {
             </div>
             {p.children.length > 0 && (
               <ul>
-                {p.children.map((c) => (
+                {p.children.map((c, ci) => (
                   <li key={c.id} className="cat-row">
+                    {arrows(p.children, ci)}
                     <span>{c.name}</span>
                     <span className="muted small">{counts.get(c.id) ?? 0}</span>
                     <button className="btn ghost small" onClick={() => rename(c)}>Renommer</button>

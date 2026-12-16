@@ -76,10 +76,22 @@ export async function importFromUrl(url: string): Promise<ImportResult> {
   return data as ImportResult
 }
 
+const ORDER_KEY = 'categories:ordre'
+
+// Catégories, avec l'ordre choisi par le foyer (liste d'identifiants partagée dans la table settings).
 export async function listCategories(): Promise<Category[]> {
-  const { data, error } = await supabase.from('categories').select('id, name, parent_id')
+  const [{ data, error }, order] = await Promise.all([
+    supabase.from('categories').select('id, name, parent_id'),
+    supabase.from('settings').select('value').eq('key', ORDER_KEY).maybeSingle(),
+  ])
   if (error) throw error
-  return data as Category[]
+  const ids: string[] = Array.isArray(order.data?.value) ? order.data!.value : []
+  return (data as Category[]).map((c) => (ids.includes(c.id) ? { ...c, position: ids.indexOf(c.id) } : c))
+}
+
+export async function saveCategoryOrder(ids: string[]) {
+  const { error } = await supabase.from('settings').upsert({ key: ORDER_KEY, value: ids, updated_at: new Date().toISOString() })
+  if (error) throw error
 }
 
 export async function addCategory(name: string, parent_id: string | null): Promise<Category> {

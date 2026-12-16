@@ -70,6 +70,7 @@ export interface Category {
   id: string
   name: string
   parent_id: string | null
+  position?: number // ordre choisi sur la page Catégories (sinon ordre alphabétique)
 }
 
 export interface CategoryNode extends Category {
@@ -77,7 +78,8 @@ export interface CategoryNode extends Category {
 }
 
 export function categoryTree(cats: Category[]): CategoryNode[] {
-  const byName = (a: Category, b: Category) => a.name.localeCompare(b.name, 'fr')
+  const byName = (a: Category, b: Category) =>
+    (a.position ?? 1e9) - (b.position ?? 1e9) || a.name.localeCompare(b.name, 'fr')
   return cats
     .filter((c) => !c.parent_id)
     .sort(byName)
