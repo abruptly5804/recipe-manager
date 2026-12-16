@@ -26,7 +26,7 @@ export default function RecipeView() {
   async function remove() {
     if (!recipe || !confirm(`Supprimer « ${recipe.title} » ?`)) return
     await deleteRecipe(recipe.id)
-    navigate('/')
+    navigate('/recettes')
   }
 
   if (error) return <main className="page"><p className="error">{error}</p></main>
@@ -55,12 +55,12 @@ export default function RecipeView() {
     <main className="page recipe">
       {recipe.photo_url && <img className="hero" src={recipe.photo_url} alt="" />}
       {recipe.category_id && (
-        <Link to={`/?cat=${recipe.category_id}`} className="category-crumb">{categoryLabel(cats, recipe.category_id)}</Link>
+        <Link to={`/recettes?cat=${recipe.category_id}`} className="category-crumb">{categoryLabel(cats, recipe.category_id)}</Link>
       )}
       <h1>{recipe.title}</h1>
       {recipe.rating && <p className="stars">{'★'.repeat(recipe.rating)}{'☆'.repeat(5 - recipe.rating)}</p>}
       <div className="chips">
-        {recipe.tags.map((t) => <Link key={t} to={`/?tag=${encodeURIComponent(t)}`} className="chip">{t}</Link>)}
+        {recipe.tags.map((t) => <Link key={t} to={`/recettes?tag=${encodeURIComponent(t)}`} className="chip">{t}</Link>)}
       </div>
       {times.length > 0 && <p className="muted">{times.join(' · ')}</p>}
       {recipe.description && <p>{recipe.description}</p>}

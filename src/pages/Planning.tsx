@@ -7,19 +7,7 @@ import {
   SLOT_LABELS, SLOTS, toISODate, WEEKDAYS, type PlanItem, type PlanningSettings, type Slot,
 } from '../lib/planning'
 import { listCategories, listRecipes } from '../lib/recipes'
-import { normalize, type Category, type Recipe } from '../lib/types'
-
-// Une pâte (catégorie « Pâtes » ou une de ses sous-catégories, ou tag « pâte ») n'est pas proposée au planning.
-function isDough(r: Recipe, cats: Category[]): boolean {
-  if (r.tags.some((t) => normalize(t) === 'pate')) return true
-  const byId = new Map(cats.map((c) => [c.id, c]))
-  let c = r.category_id ? byId.get(r.category_id) : undefined
-  for (let i = 0; c && i < 10; i++) {
-    if (normalize(c.name) === 'pates') return true
-    c = c.parent_id ? byId.get(c.parent_id) : undefined
-  }
-  return false
-}
+import { isDough, type Category, type Recipe } from '../lib/types'
 
 export default function Planning() {
   const [params, setParams] = useSearchParams()

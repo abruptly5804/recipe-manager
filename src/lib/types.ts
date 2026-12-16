@@ -90,3 +90,15 @@ export function categoryLabel(cats: Category[], id: string | null): string {
   const parent = cats.find((x) => x.id === c.parent_id)
   return parent ? `${parent.name} › ${c.name}` : c.name
 }
+
+// Une pâte (catégorie « Pâtes » ou une de ses sous-catégories, ou tag « pâte ») n'est pas proposée au planning.
+export function isDough(r: Recipe, cats: Category[]): boolean {
+  if (r.tags.some((t) => normalize(t) === 'pate')) return true
+  const byId = new Map(cats.map((c) => [c.id, c]))
+  let c = r.category_id ? byId.get(r.category_id) : undefined
+  for (let i = 0; c && i < 10; i++) {
+    if (normalize(c.name) === 'pates') return true
+    c = c.parent_id ? byId.get(c.parent_id) : undefined
+  }
+  return false
+}

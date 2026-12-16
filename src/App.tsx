@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Link, NavLink, Route, Routes } from 'react-router-dom'
 import { isConfigured, supabase } from './lib/supabase'
 import Login from './pages/Login'
+import Home from './pages/Home'
 import RecipeList from './pages/RecipeList'
 import RecipeView from './pages/RecipeView'
 import RecipeEdit from './pages/RecipeEdit'
@@ -35,14 +36,16 @@ export default function App() {
       <header className="topbar">
         <Link to="/" className="brand">🍲 Nos recettes</Link>
         <nav>
-          <Link to="/planning" className="btn ghost small">Planning</Link>
-          <Link to="/categories" className="btn ghost small">Catégories</Link>
+          <NavLink to="/recettes" className="btn ghost small">Recettes</NavLink>
+          <NavLink to="/planning" className="btn ghost small">Planning</NavLink>
+          <NavLink to="/categories" className="btn ghost small">Catégories</NavLink>
           <Link to="/nouvelle" className="btn primary small">+ Recette</Link>
           <button className="btn ghost small" onClick={() => supabase.auth.signOut()}>Déconnexion</button>
         </nav>
       </header>
       <Routes>
-        <Route path="/" element={<RecipeList />} />
+        <Route path="/" element={<Home />} />
+        <Route path="/recettes" element={<RecipeList />} />
         <Route path="/nouvelle" element={<RecipeEdit />} />
         <Route path="/recette/:id" element={<RecipeView />} />
         <Route path="/recette/:id/modifier" element={<RecipeEdit />} />
