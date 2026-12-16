@@ -1,0 +1,10 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+# Valeurs publiques (protégées par les règles RLS de Supabase)
+[build.environment]
+  VITE_SUPABASE_URL = "https://xlwzfxgzcdpqbmxdajhl.supabase.co"
+  VITE_SUPABASE_ANON_KEY = "sb_publishable_uAtii0AGiU1cmrUlyYSuOg_f0EzBU8X"
+  VITE_IMPORT_FUNCTION = "super-processor"
+  NODE_VERSION = "22"
