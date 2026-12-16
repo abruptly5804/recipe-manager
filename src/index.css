@@ -98,8 +98,11 @@ legend { font-weight: 600; }
 .week { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; }
 @media (min-width: 1100px) { .week { grid-template-columns: repeat(var(--cols, 7), 1fr); } .planning { max-width: 1400px; } }
 .day { padding: 12px; }
-.day h2 { margin: 0 0 8px; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.day h2::first-letter { text-transform: uppercase; }
+.day h2 { margin: 0 0 8px; font-size: 1rem; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; white-space: nowrap; }
+.day h2 .day-name { overflow: hidden; text-overflow: ellipsis; }
+.day h2 .day-name::first-letter { text-transform: uppercase; }
+.day h2 .day-date { font-weight: normal; font-size: .85rem; color: var(--muted); }
+.day.today h2 .day-date { color: var(--accent); font-weight: 600; }
 .day.today { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .day.past { opacity: .7; }
 .slot { border-top: 1px dashed var(--line); padding: 6px 0; }

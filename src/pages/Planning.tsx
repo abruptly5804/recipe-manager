@@ -191,7 +191,7 @@ export default function Planning() {
             const iso = toISODate(d)
             return (
               <section key={iso} className={`day card ${iso === today ? 'today' : ''} ${iso < today ? 'past' : ''}`}>
-                <h2 title={formatCard(d)}>{formatCard(d)}</h2>
+                <h2 title={formatCard(d)}><span className="day-name">{d.toLocaleDateString('fr-FR', { weekday: 'long' })}</span><span className="day-date">{d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</span></h2>
                 {columns.map((slot) => {
                   const key = `${iso}|${slot}`
                   return (
