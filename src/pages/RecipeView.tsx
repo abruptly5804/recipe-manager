@@ -53,7 +53,11 @@ export default function RecipeView() {
 
   return (
     <main className="page recipe">
-      {recipe.photo_url && <img className="hero hero-mobile" src={recipe.photo_url} alt="" />}
+      {recipe.photo_url && (
+        <div className="hero-wrap" style={{ backgroundImage: `url("${recipe.photo_url}")` }}>
+          <img className="hero" src={recipe.photo_url} alt="" />
+        </div>
+      )}
       {recipe.category_id && (
         <Link to={`/recettes?cat=${recipe.category_id}`} className="category-crumb">{categoryLabel(cats, recipe.category_id)}</Link>
       )}
@@ -92,7 +96,6 @@ export default function RecipeView() {
           </ul>
         </section>
         <section>
-          {recipe.photo_url && <img className="hero hero-desktop" src={recipe.photo_url} alt="" />}
           <h2>Étapes</h2>
           <ol className="steps">{recipe.steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
         </section>
