@@ -1,0 +1,196 @@
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
+import { addDays, formatShort, listPlan, parseISODate, toISODate } from '../lib/planning'
+import { listRecipes } from '../lib/recipes'
+import {
+  addShopping, AISLES, ingredientKey, listShopping, removeShopping, updateShopping, type ShoppingItem,
+} from '../lib/shopping'
+import type { Recipe } from '../lib/types'
+
+interface Proposal {
+  key: string
+  label: string
+  recipe_id: string
+  plan_day: string
+  recipeTitle: string
+  already: boolean // déjà présent (non coché) dans la liste
+  keep: boolean
+}
+
+export default function Shopping() {
+  const [items, setItems] = useState<ShoppingItem[] | null>(null)
+  const [recipes, setRecipes] = useState<Recipe[]>([])
+  const [text, setText] = useState('')
+  const [error, setError] = useState('')
+  const [from, setFrom] = useState(toISODate(new Date()))
+  const [to, setTo] = useState(toISODate(addDays(new Date(), 6)))
+  const [proposals, setProposals] = useState<Proposal[] | null>(null)
+
+  useEffect(() => {
+    listShopping().then(setItems).catch((e) => setError(e.message))
+    listRecipes().then(setRecipes).catch(() => {})
+  }, [])
+
+  const byId = useMemo(() => new Map(recipes.map((r) => [r.id, r])), [recipes])
+
+  async function run<T>(action: () => Promise<T>): Promise<T | undefined> {
+    setError('')
+    try {
+      return await action()
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
+
+  // Ingrédients des recettes prévues sur la période : on les montre d'abord, pour décocher ce qu'on a déjà.
+  async function prepare() {
+    const plan = await run(() => listPlan(from, to))
+    if (!plan) return
+    const inList = new Set((items ?? []).filter((i) => !i.checked).map((i) => ingredientKey(i.label)))
+    const list: Proposal[] = []
+    for (const p of plan) {
+      const r = p.recipe_id ? byId.get(p.recipe_id) : null
+      if (!r) continue
+      for (const ing of r.ingredients) {
+        if (!ing.trim()) continue
+        const key = ingredientKey(ing)
+        const already = inList.has(key)
+        list.push({ key, label: ing.trim(), recipe_id: r.id, plan_day: p.day, recipeTitle: r.title, already, keep: !already })
+      }
+    }
+    setProposals(list)
+  }
+
+  async function confirmProposals() {
+    const chosen = (proposals ?? []).filter((p) => p.keep)
+    const added = await run(() => addShopping(chosen.map(({ label, recipe_id, plan_day }) => ({ label, recipe_id, plan_day }))))
+    if (added) {
+      setItems((xs) => [...(xs ?? []), ...added])
+      setProposals(null)
+    }
+  }
+
+  async function addManual(e: FormEvent) {
+    e.preventDefault()
+    // Plusieurs articles d'un coup, séparés par des virgules ou des retours à la ligne.
+    const labels = text.split(/[,\n]/).map((s) => s.trim()).filter(Boolean)
+    const added = await run(() => addShopping(labels.map((label) => ({ label }))))
+    if (added) {
+      setItems((xs) => [...(xs ?? []), ...added])
+      setText('')
+    }
+  }
+
+  async function toggle(it: ShoppingItem) {
+    setItems((xs) => (xs ?? []).map((x) => (x.id === it.id ? { ...x, checked: !it.checked } : x)))
+    await run(() => updateShopping(it.id, { checked: !it.checked }))
+  }
+
+  async function setAisle(it: ShoppingItem, aisle: string) {
+    setItems((xs) => (xs ?? []).map((x) => (x.id === it.id ? { ...x, aisle } : x)))
+    await run(() => updateShopping(it.id, { aisle }))
+  }
+
+  async function remove(ids: string[]) {
+    await run(() => removeShopping(ids))
+    setItems((xs) => (xs ?? []).filter((x) => !ids.includes(x.id)))
+  }
+
+  const todo = (items ?? []).filter((i) => !i.checked)
+  const done = (items ?? []).filter((i) => i.checked)
+  const groups = AISLES.map((a) => ({ aisle: a, list: todo.filter((i) => (i.aisle ?? 'Autre') === a) }))
+    .filter((g) => g.list.length)
+  // Doublons (même ingrédient venant de plusieurs recettes) : signalés pour qu'on additionne les quantités.
+  const dupCount = useMemo(() => {
+    const m = new Map<string, number>()
+    todo.forEach((i) => m.set(ingredientKey(i.label), (m.get(ingredientKey(i.label)) ?? 0) + 1))
+    return m
+  }, [todo])
+
+  function renderItem(it: ShoppingItem) {
+    const r = it.recipe_id ? byId.get(it.recipe_id) : null
+    const dup = !it.checked && (dupCount.get(ingredientKey(it.label)) ?? 0) > 1
+    return (
+      <li key={it.id} className={`shop-item ${it.checked ? 'done' : ''}`}>
+        <label className="shop-check">
+          <input type="checkbox" checked={it.checked} onChange={() => toggle(it)} />
+          <span className="shop-label">{it.label}{dup && <span className="chip tiny" title="Le même ingrédient apparaît plusieurs fois">×{dupCount.get(ingredientKey(it.label))}</span>}</span>
+        </label>
+        {r && <Link to={`/recette/${r.id}`} className="shop-from small muted">{r.title}</Link>}
+        {!it.checked && (
+          <select className="shop-aisle" value={it.aisle ?? 'Autre'} onChange={(e) => setAisle(it, e.target.value)} aria-label="Rayon">
+            {AISLES.map((a) => <option key={a}>{a}</option>)}
+          </select>
+        )}
+        <button className="icon" onClick={() => remove([it.id])} aria-label="Retirer">✕</button>
+      </li>
+    )
+  }
+
+  return (
+    <main className="page narrow shopping">
+      <h1>Liste de courses</h1>
+      {error && <p className="error">{error}</p>}
+
+      <form className="shop-add" onSubmit={addManual}>
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Ajouter : lait, pain, 6 œufs…" />
+        <button className="btn primary" disabled={!text.trim()}>Ajouter</button>
+      </form>
+
+      <details className="card shop-plan" open={!!proposals}>
+        <summary>🗓️ Ajouter les ingrédients du planning</summary>
+        <div className="shop-range">
+          <label>Du<input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
+          <label>au<input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} /></label>
+          <button className="btn small" type="button" onClick={prepare}>Voir les ingrédients</button>
+        </div>
+        {proposals && (proposals.length === 0 ? (
+          <p className="muted small">Aucune recette prévue du {formatShort(parseISODate(from))} au {formatShort(parseISODate(to))}.</p>
+        ) : (
+          <>
+            <p className="muted small">Décoche ce que tu as déjà à la maison.</p>
+            <ul className="proposals">
+              {proposals.map((p, i) => (
+                <li key={i}>
+                  <label className="check">
+                    <input type="checkbox" checked={p.keep} onChange={(e) => setProposals((ps) => ps!.map((x, j) => (j === i ? { ...x, keep: e.target.checked } : x)))} />
+                    <span>{p.label}</span>
+                    <span className="muted small"> · {p.recipeTitle}{p.already ? ' · déjà dans la liste' : ''}</span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+            <div className="row">
+              <button className="btn primary small" onClick={confirmProposals}>
+                Ajouter {proposals.filter((p) => p.keep).length} article{proposals.filter((p) => p.keep).length > 1 ? 's' : ''}
+              </button>
+              <button className="btn ghost small" onClick={() => setProposals(null)}>Annuler</button>
+            </div>
+          </>
+        ))}
+      </details>
+
+      {!items ? <p className="muted">Chargement…</p> : todo.length === 0 && done.length === 0 ? (
+        <p className="muted">La liste est vide.</p>
+      ) : (
+        <>
+          {groups.map((g) => (
+            <section key={g.aisle} className="shop-group">
+              <h2>{g.aisle} <span className="muted small">{g.list.length}</span></h2>
+              <ul className="shop-list">{g.list.map(renderItem)}</ul>
+            </section>
+          ))}
+          {done.length > 0 && (
+            <section className="shop-group">
+              <div className="section-head">
+                <h2>Dans le panier <span className="muted small">{done.length}</span></h2>
+                <button className="btn ghost small" onClick={() => remove(done.map((d) => d.id))}>Vider le panier</button>
+              </div>
+              <ul className="shop-list">{done.map(renderItem)}</ul>
+            </section>
+          )}
+        </>
+      )}
+    </main>
+  )
+}
