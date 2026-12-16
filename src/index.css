@@ -115,8 +115,13 @@ legend { font-weight: 600; }
 .icon { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: .9rem; padding: 4px; }
 .add-meal { border: 0; background: none; color: var(--accent); cursor: pointer; font: inherit; font-size: .9rem; padding: 2px 0; }
 .meal-adder input { margin: 4px 0; }
-.adder-list { list-style: none; padding: 0; margin: 0 0 4px; max-height: 220px; overflow-y: auto; }
-.adder-list button { width: 100%; text-align: left; border: 0; background: none; color: var(--ink); font: inherit; padding: 6px 4px; cursor: pointer; border-radius: 6px; }
+.meal-adder .adder-row { display: flex; align-items: center; gap: 4px; }
+.meal-adder .adder-row input { flex: 1; min-width: 0; }
+.adder-list { list-style: none; padding: 0; margin: 0 0 4px; max-height: 190px; overflow-y: auto; font-size: .88rem; }
+.adder-list:empty { display: none; }
+.adder-list button { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.default-meal { color: var(--muted); font-style: italic; }
+.adder-list button { width: 100%; text-align: left; border: 0; background: none; color: var(--ink); font: inherit; padding: 4px; cursor: pointer; border-radius: 6px; }
 .adder-list button:hover { background: var(--accent-soft); }
 .adder-list .as-note { color: var(--accent); }
 .plan-box { margin-top: 20px; }

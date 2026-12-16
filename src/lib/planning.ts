@@ -14,9 +14,10 @@ export interface PlanningSettings {
   startDay: number // jour de début en vue semaine, comme Date.getDay() : 0 = dimanche, 1 = lundi…
   days: number // nombre de jours en vue semaine
   slots: Slot[] // repas affichés
+  weekdayLeftovers: boolean // « Restes » par défaut les midis du lundi au vendredi
 }
 
-export const DEFAULT_SETTINGS: PlanningSettings = { view: 'semaine', layout: 'tableau', startDay: 1, days: 7, slots: ['midi', 'soir'] }
+export const DEFAULT_SETTINGS: PlanningSettings = { view: 'semaine', layout: 'tableau', startDay: 1, days: 7, slots: ['midi', 'soir'], weekdayLeftovers: true }
 export const WEEKDAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']
 
 function sanitize(v: Partial<PlanningSettings> | null | undefined): PlanningSettings {
@@ -28,7 +29,13 @@ function sanitize(v: Partial<PlanningSettings> | null | undefined): PlanningSett
     startDay: Number.isInteger(v.startDay) && v.startDay! >= 0 && v.startDay! <= 6 ? v.startDay! : d.startDay,
     days: Number.isInteger(v.days) && v.days! >= 1 && v.days! <= 14 ? v.days! : d.days,
     slots: Array.isArray(v.slots) && v.slots.length ? SLOTS.filter((x) => v.slots!.includes(x)) : d.slots,
+    weekdayLeftovers: v.weekdayLeftovers !== false,
   }
+}
+
+// Midi du lundi au vendredi : on y affiche « Restes » tant qu'aucun plat n'est prévu.
+export function isLeftoverSlot(d: Date, slot: Slot): boolean {
+  return slot === 'midi' && d.getDay() >= 1 && d.getDay() <= 5
 }
 
 export async function getPlanningSettings(): Promise<PlanningSettings> {

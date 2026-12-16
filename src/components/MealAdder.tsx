@@ -16,11 +16,12 @@ export default function MealAdder({ recipes, onPickRecipe, onNote, onClose }: Pr
     const list = q
       ? recipes.filter((r) => q.split(/\s+/).every((w) => normalize(`${r.title} ${r.tags.join(' ')}`).includes(w)))
       : recipes
-    return list.slice(0, 8)
+    return list.slice(0, 6)
   }, [text, recipes])
 
   return (
     <div className="meal-adder">
+      <div className="adder-row">
       <input
         autoFocus
         placeholder="Recette ou note (restes, resto…)"
@@ -35,6 +36,8 @@ export default function MealAdder({ recipes, onPickRecipe, onNote, onClose }: Pr
           }
         }}
       />
+      <button type="button" className="icon" onClick={onClose} aria-label="Annuler">✕</button>
+      </div>
       <ul className="adder-list">
         {matches.map((r) => (
           <li key={r.id}><button type="button" onClick={() => onPickRecipe(r.id)}>{r.title}</button></li>
@@ -43,7 +46,6 @@ export default function MealAdder({ recipes, onPickRecipe, onNote, onClose }: Pr
           <li><button type="button" className="as-note" onClick={() => onNote(text.trim())}>Ajouter « {text.trim()} » comme note</button></li>
         )}
       </ul>
-      <button type="button" className="btn ghost small" onClick={onClose}>Annuler</button>
     </div>
   )
 }
