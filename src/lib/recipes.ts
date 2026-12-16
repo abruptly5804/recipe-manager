@@ -38,10 +38,26 @@ export async function deleteRecipe(id: string) {
   if (error) throw error
 }
 
+// Réduit la photo (1600 px max, JPEG) avant envoi : ~300 Ko au lieu de 3-5 Mo.
+async function shrink(file: File): Promise<Blob> {
+  try {
+    const bitmap = await createImageBitmap(file)
+    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.round(bitmap.width * scale)
+    canvas.height = Math.round(bitmap.height * scale)
+    canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+    const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, 'image/jpeg', 0.82))
+    return blob && blob.size < file.size ? blob : file
+  } catch {
+    return file
+  }
+}
+
 export async function uploadPhoto(file: File): Promise<string> {
-  const ext = file.name.split('.').pop() ?? 'jpg'
-  const path = `${crypto.randomUUID()}.${ext}`
-  const { error } = await supabase.storage.from('photos').upload(path, file, { contentType: file.type })
+  const blob = await shrink(file)
+  const path = `${crypto.randomUUID()}.jpg`
+  const { error } = await supabase.storage.from('photos').upload(path, blob, { contentType: blob.type || 'image/jpeg' })
   if (error) throw error
   return supabase.storage.from('photos').getPublicUrl(path).data.publicUrl
 }
@@ -52,7 +68,7 @@ export interface ImportResult extends Partial<RecipeDraft> {
 }
 
 export async function importFromUrl(url: string): Promise<ImportResult> {
-  const { data, error } = await supabase.functions.invoke('import-recipe', { body: { url } })
+  const { data, error } = await supabase.functions.invoke(import.meta.env.VITE_IMPORT_FUNCTION || 'import-recipe', { body: { url } })
   if (error) {
     const body = await (error as { context?: Response }).context?.json?.().catch(() => null)
     throw new Error(body?.error ?? "Import impossible depuis cette adresse.")
