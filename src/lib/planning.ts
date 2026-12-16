@@ -146,3 +146,18 @@ export async function removePlanItem(id: string) {
   const { error } = await supabase.from('meal_plan').delete().eq('id', id)
   if (error) throw error
 }
+
+// « Restes » retirés à la main : liste de dates partagée par les deux comptes (table settings).
+const RESTES_KEY = 'restes:retires'
+
+export async function getRemovedLeftovers(): Promise<string[]> {
+  const { data } = await supabase.from('settings').select('value').eq('key', RESTES_KEY).maybeSingle()
+  return Array.isArray(data?.value) ? (data!.value as string[]) : []
+}
+
+export async function removeLeftover(day: string): Promise<string[]> {
+  const list = [...new Set([...(await getRemovedLeftovers()), day])].sort()
+  const { error } = await supabase.from('settings').upsert({ key: RESTES_KEY, value: list, updated_at: new Date().toISOString() })
+  if (error) throw error
+  return list
+}

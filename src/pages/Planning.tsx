@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import MealAdder from '../components/MealAdder'
 import {
   addDays, addMonths, addPlanItem, daysInMonth, DEFAULT_SETTINGS, formatCard, formatMonth, formatRow, formatShort,
-  getPlanningSettings, isLeftoverSlot, listPlan, movePlanItem, parseISODate, periodStart, removePlanItem, savePlanningSettings,
+  getPlanningSettings, getRemovedLeftovers, isLeftoverSlot, removeLeftover, listPlan, movePlanItem, parseISODate, periodStart, removePlanItem, savePlanningSettings,
   SLOT_LABELS, SLOTS, toISODate, WEEKDAYS, type PlanItem, type PlanningSettings, type Slot,
 } from '../lib/planning'
 import { listCategories, listRecipes } from '../lib/recipes'
@@ -45,12 +45,14 @@ export default function Planning() {
   const [items, setItems] = useState<PlanItem[] | null>(null)
   const [recipes, setRecipes] = useState<Recipe[]>([])
   const [categories, setCategories] = useState<Category[]>([])
+  const [removedLeftovers, setRemovedLeftovers] = useState<string[]>([])
   const [adding, setAdding] = useState<string | null>(null) // "AAAA-MM-JJ|slot"
   const [error, setError] = useState('')
 
   useEffect(() => {
     listRecipes().then(setRecipes).catch(() => {})
     listCategories().then(setCategories).catch(() => {})
+    getRemovedLeftovers().then(setRemovedLeftovers).catch(() => {})
     getPlanningSettings().then(setSettings)
   }, [])
 
@@ -62,9 +64,20 @@ export default function Planning() {
 
   const byId = useMemo(() => new Map(recipes.map((r) => [r.id, r])), [recipes])
   const plannable = useMemo(() => recipes.filter((r) => !isDough(r, categories)), [recipes, categories])
-  const leftovers = (d: Date, slot: Slot, count: number, key: string) =>
-    cfg.weekdayLeftovers && count === 0 && adding !== key && isLeftoverSlot(d, slot)
-      ? <span className="default-meal">Restes</span> : null
+  // « Restes » : repas par défaut des midis de semaine, retirable avec ✕ (rien n'est ajouté au planning).
+  const leftovers = (d: Date, slot: Slot) => {
+    const iso = toISODate(d)
+    if (!cfg.weekdayLeftovers || !isLeftoverSlot(d, slot) || removedLeftovers.includes(iso)) return null
+    return (
+      <div className="meal">
+        <em>Restes</em>
+        <button className="icon" onClick={async () => {
+          const list = await run(() => removeLeftover(iso))
+          if (list) setRemovedLeftovers(list)
+        }} aria-label="Retirer">✕</button>
+      </div>
+    )
+  }
 
   // Colonnes : repas choisis, plus ceux qui contiennent déjà quelque chose sur la période.
   const columns = SLOTS.filter((s) => cfg.slots.includes(s) || items?.some((x) => x.slot === s))
@@ -220,8 +233,8 @@ export default function Planning() {
                   return (
                     <div key={slot} className="slot">
                       <span className="slot-label">{SLOT_LABELS[slot]}</span>
+                      {leftovers(d, slot)}
                       {meals.map((m) => renderMeal(m, key))}
-                      {leftovers(d, slot, meals.length, key)}
                       {adding === key
                         ? renderAdder(iso, slot)
                         : <button className="add-meal" onClick={() => setAdding(key)}>+ ajouter</button>}
@@ -255,8 +268,8 @@ export default function Planning() {
                         const meals = items.filter((x) => x.day === iso && x.slot === slot)
                         return (
                           <td key={slot} className={adding === key ? 'active' : ''}>
+                            {leftovers(d, slot)}
                             {meals.map((m) => renderMeal(m, key))}
-                            {leftovers(d, slot, meals.length, key)}
                             <button className="add-meal" onClick={() => setAdding(adding === key ? null : key)} aria-label={`Ajouter au ${SLOT_LABELS[slot].toLowerCase()}`}>+</button>
                           </td>
                         )
