@@ -50,6 +50,10 @@ drop trigger if exists recipes_touch on public.recipes;
 create trigger recipes_touch before update on public.recipes
   for each row execute function public.touch_updated_at();
 
+grant select, insert, update, delete on public.recipes to authenticated;
+revoke all on public.recipes from anon;
+revoke all on public.allowed_emails from anon, authenticated;
+
 alter table public.recipes enable row level security;
 alter table public.allowed_emails enable row level security;
 
