@@ -4,6 +4,15 @@ import CategorySelect from '../components/CategorySelect'
 import { listCategories, listRecipes } from '../lib/recipes'
 import { categoryLabel, normalize, SOURCE_LABELS, type Category, type Recipe } from '../lib/types'
 
+// Filtres « à compléter » : pour repérer les fiches à finir après un import.
+const MISSING: { key: string; label: string; test: (r: Recipe) => boolean }[] = [
+  { key: 'categorie', label: 'Sans catégorie', test: (r) => !r.category_id },
+  { key: 'tag', label: 'Sans tag', test: (r) => r.tags.length === 0 },
+  { key: 'note', label: 'Sans note', test: (r) => !r.rating },
+  { key: 'photo', label: 'Sans photo', test: (r) => !r.photo_url },
+  { key: 'temps', label: 'Sans temps', test: (r) => !r.prep_minutes && !r.cook_minutes },
+]
+
 export default function RecipeList() {
   const [recipes, setRecipes] = useState<Recipe[] | null>(null)
   const [error, setError] = useState('')
@@ -11,6 +20,7 @@ export default function RecipeList() {
   const query = params.get('q') ?? ''
   const selected = params.getAll('tag')
   const cat = params.get('cat')
+  const missing = params.getAll('manque')
   const [cats, setCats] = useState<Category[]>([])
 
   useEffect(() => {
@@ -34,18 +44,20 @@ export default function RecipeList() {
     const q = normalize(query.trim())
     return (recipes ?? []).filter((r) => {
       if (catIds && !(r.category_id && catIds.has(r.category_id))) return false
+      if (!missing.every((k) => MISSING.find((m) => m.key === k)?.test(r) ?? true)) return false
       if (!selected.every((t) => r.tags.includes(t))) return false
       if (!q) return true
       const hay = normalize([r.title, r.description, r.source, ...r.ingredients, ...r.tags].join(' '))
       return q.split(/\s+/).every((w) => hay.includes(w))
     })
-  }, [recipes, query, selected, catIds])
+  }, [recipes, query, selected, catIds, missing.join()])
 
-  function update(q: string, tags: string[], c: string | null = cat) {
+  function update(q: string, tags: string[], c: string | null = cat, miss: string[] = missing) {
     const p = new URLSearchParams()
     if (q) p.set('q', q)
     if (c) p.set('cat', c)
     tags.forEach((t) => p.append('tag', t))
+    miss.forEach((m) => p.append('manque', m))
     setParams(p, { replace: true })
   }
 
@@ -79,6 +91,19 @@ export default function RecipeList() {
           ))}
         </div>
       )}
+      <div className="chips scroll missing">
+        <span className="muted small">À compléter :</span>
+        {MISSING.map((m) => {
+          const on = missing.includes(m.key)
+          const n = recipes.filter(m.test).length
+          return (
+            <button key={m.key} className={`chip ${on ? 'on' : ''}`} disabled={!n && !on}
+              onClick={() => update(query, selected, cat, on ? missing.filter((k) => k !== m.key) : [...missing, m.key])}>
+              {m.label} <span className="count">{n}</span>
+            </button>
+          )
+        })}
+      </div>
       <p className="muted small">{filtered.length} recette{filtered.length > 1 ? 's' : ''}</p>
       {recipes.length === 0 ? (
         <div className="card empty">
