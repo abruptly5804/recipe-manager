@@ -33,6 +33,11 @@ export async function saveRecipe(draft: RecipeDraft, id?: string): Promise<Recip
   return data as Recipe
 }
 
+export async function savePhotoPosition(id: string, field: 'photo_pos_mobile' | 'photo_pos_desktop', value: string) {
+  const { error } = await supabase.from('recipes').update({ [field]: value }).eq('id', id)
+  if (error) throw error
+}
+
 export async function deleteRecipe(id: string) {
   const { error } = await supabase.from('recipes').delete().eq('id', id)
   if (error) throw error

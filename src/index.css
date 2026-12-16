@@ -251,3 +251,12 @@ select option.opt-parent { font-weight: 700; }
 .ideas .idea-title { flex: 1; min-width: 10rem; }
 .adder-list .adder-hint { font-size: .75rem; color: var(--muted); padding: 2px 4px; text-transform: uppercase; letter-spacing: .04em; }
 .chips.missing { align-items: center; } .chips.missing .chip:disabled { opacity: .4; }
+/* Photo de recette recadrable */
+.hero-box { position: relative; }
+.hero-box .hero { display: block; touch-action: auto; user-select: none; }
+.hero-box.editing .hero { cursor: grab; touch-action: none; outline: 3px dashed var(--accent); outline-offset: -3px; }
+.hero-box.editing .hero:active { cursor: grabbing; }
+.hero-edit { position: absolute; right: 10px; bottom: 10px; opacity: .85; }
+.hero-tools { position: absolute; left: 10px; right: 10px; bottom: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  background: rgba(0,0,0,.6); color: #fff; padding: 8px 10px; border-radius: 10px; font-size: .85rem; }
+.hero-tools span { flex: 1; min-width: 10rem; }

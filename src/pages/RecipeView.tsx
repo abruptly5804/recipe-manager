@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import AddToPlan from '../components/AddToPlan'
+import HeroPhoto from '../components/HeroPhoto'
 import { deleteRecipe, getRecipe, listCategories, listRecipes } from '../lib/recipes'
 import { categoryLabel, formatMinutes, normalize, SOURCE_LABELS, type Category, type Recipe } from '../lib/types'
 
@@ -53,7 +54,7 @@ export default function RecipeView() {
 
   return (
     <main className="page recipe">
-      {recipe.photo_url && <img className="hero" src={recipe.photo_url} alt="" />}
+      <HeroPhoto recipe={recipe} onSaved={setRecipe} />
       {recipe.category_id && (
         <Link to={`/recettes?cat=${recipe.category_id}`} className="category-crumb">{categoryLabel(cats, recipe.category_id)}</Link>
       )}

@@ -13,6 +13,8 @@ export interface Recipe {
   source: string | null
   source_url: string | null
   photo_url: string | null
+  photo_pos_mobile: string | null
+  photo_pos_desktop: string | null
   tags: string[]
   category_id: string | null
   rating: number | null
@@ -35,6 +37,8 @@ export const emptyDraft: RecipeDraft = {
   source: '',
   source_url: '',
   photo_url: '',
+  photo_pos_mobile: null,
+  photo_pos_desktop: null,
   tags: ['à tester'],
   category_id: null,
   rating: null,
