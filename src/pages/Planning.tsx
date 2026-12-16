@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import MealAdder from '../components/MealAdder'
 import {
-  addDays, addPlanItem, DEFAULT_SETTINGS, formatDay, formatShort, getPlanningSettings, listPlan, movePlanItem,
-  parseISODate, periodStart, removePlanItem, savePlanningSettings, SLOT_LABELS, SLOTS, toISODate, WEEKDAYS,
-  type PlanItem, type PlanningSettings, type Slot,
+  addDays, addMonths, addPlanItem, daysInMonth, DEFAULT_SETTINGS, formatMonth, formatRow, formatShort,
+  getPlanningSettings, listPlan, movePlanItem, parseISODate, periodStart, removePlanItem, savePlanningSettings,
+  SLOT_LABELS, SLOTS, toISODate, WEEKDAYS, type PlanItem, type PlanningSettings, type Slot,
 } from '../lib/planning'
 import { listRecipes } from '../lib/recipes'
 import type { Recipe } from '../lib/types'
@@ -14,13 +14,18 @@ export default function Planning() {
   const [settings, setSettings] = useState<PlanningSettings | null>(null)
   const [showSettings, setShowSettings] = useState(false)
   const cfg = settings ?? DEFAULT_SETTINGS
+  const monthly = cfg.view === 'mois'
 
-  // Sans date dans l'adresse, la période commence au dernier « jour de début » passé.
+  // Début de la période : date dans l'adresse, sinon période qui contient aujourd'hui.
   const start = useMemo(() => {
     const p = params.get('debut')
-    return p ? parseISODate(p) : periodStart(new Date(), cfg.startDay)
-  }, [params, cfg.startDay])
-  const days = useMemo(() => Array.from({ length: cfg.days }, (_, i) => addDays(start, i)), [start, cfg.days])
+    const base = p ? parseISODate(p) : new Date()
+    return monthly ? new Date(base.getFullYear(), base.getMonth(), 1) : p ? base : periodStart(base, cfg.startDay)
+  }, [params, cfg.startDay, monthly])
+  const days = useMemo(
+    () => (monthly ? daysInMonth(start) : Array.from({ length: cfg.days }, (_, i) => addDays(start, i))),
+    [start, cfg.days, monthly],
+  )
   const from = toISODate(days[0])
   const to = toISODate(days[days.length - 1])
   const today = toISODate(new Date())
@@ -43,8 +48,12 @@ export default function Planning() {
 
   const byId = useMemo(() => new Map(recipes.map((r) => [r.id, r])), [recipes])
 
+  // Colonnes : repas choisis, plus ceux qui contiennent déjà quelque chose sur la période.
+  const columns = SLOTS.filter((s) => cfg.slots.includes(s) || items?.some((x) => x.slot === s))
+
   function goPeriod(delta: number) {
-    setParams({ debut: toISODate(addDays(start, cfg.days * delta)) })
+    const next = monthly ? addMonths(start, delta) : addDays(start, cfg.days * delta)
+    setParams({ debut: toISODate(next) })
     setAdding(null)
   }
 
@@ -59,7 +68,7 @@ export default function Planning() {
 
   async function updateSettings(next: PlanningSettings) {
     setSettings(next)
-    setParams({}) // revient à la période courante avec le nouveau découpage
+    setParams({})
     await run(() => savePlanningSettings(next))
   }
 
@@ -80,37 +89,48 @@ export default function Planning() {
     setItems((xs) => (xs ?? []).map((x) => (x.id === item.id ? { ...x, day, slot } : x)))
   }
 
-  const slotOptions = days.flatMap((d) => cfg.slots.map((s) => ({
+  const slotOptions = days.flatMap((d) => columns.map((s) => ({
     value: `${toISODate(d)}|${s}`,
-    label: `${formatDay(d).split(' ')[0]} ${SLOT_LABELS[s].toLowerCase()}`,
+    label: `${formatRow(d)} – ${SLOT_LABELS[s].toLowerCase()}`,
   })))
 
   const isCurrent = from <= today && today <= to
+  const title = monthly
+    ? formatMonth(start)
+    : cfg.days === 1 ? formatShort(days[0]) : `Du ${formatShort(days[0])} au ${formatShort(days[days.length - 1])}`
 
   return (
     <main className="page planning">
       <div className="week-nav">
         <button className="btn small" onClick={() => goPeriod(-1)} aria-label="Période précédente">◀</button>
-        <h1>{cfg.days === 1 ? formatDay(days[0]) : `Du ${formatShort(days[0])} au ${formatShort(days[days.length - 1])}`}</h1>
+        <h1>{title}</h1>
         <button className="btn small" onClick={() => goPeriod(1)} aria-label="Période suivante">▶</button>
       </div>
-      <p className="center">
-        {!isCurrent && <button className="btn ghost small" onClick={() => setParams({})}>Revenir à aujourd’hui</button>}
+      <div className="plan-toolbar">
+        <div className="segmented" role="group" aria-label="Affichage">
+          <button className={!monthly ? 'on' : ''} onClick={() => updateSettings({ ...cfg, view: 'semaine' })}>Semaine</button>
+          <button className={monthly ? 'on' : ''} onClick={() => updateSettings({ ...cfg, view: 'mois' })}>Mois</button>
+        </div>
+        {!isCurrent && <button className="btn ghost small" onClick={() => setParams({})}>Aujourd’hui</button>}
         <button className="btn ghost small" onClick={() => setShowSettings(!showSettings)}>⚙️ Réglages</button>
-      </p>
+      </div>
 
       {showSettings && settings && (
         <section className="card stack settings">
-          <label>Commencer le
-            <select value={cfg.startDay} onChange={(e) => updateSettings({ ...cfg, startDay: Number(e.target.value) })}>
-              {[1, 2, 3, 4, 5, 6, 0].map((d) => <option key={d} value={d}>{WEEKDAYS[d]}</option>)}
-            </select>
-          </label>
-          <label>Nombre de jours affichés
-            <select value={cfg.days} onChange={(e) => updateSettings({ ...cfg, days: Number(e.target.value) })}>
-              {Array.from({ length: 14 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n} jour{n > 1 ? 's' : ''}</option>)}
-            </select>
-          </label>
+          {!monthly && (
+            <>
+              <label>Semaine qui commence le
+                <select value={cfg.startDay} onChange={(e) => updateSettings({ ...cfg, startDay: Number(e.target.value) })}>
+                  {[1, 2, 3, 4, 5, 6, 0].map((d) => <option key={d} value={d}>{WEEKDAYS[d]}</option>)}
+                </select>
+              </label>
+              <label>Nombre de jours affichés
+                <select value={cfg.days} onChange={(e) => updateSettings({ ...cfg, days: Number(e.target.value) })}>
+                  {Array.from({ length: 14 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n} jour{n > 1 ? 's' : ''}</option>)}
+                </select>
+              </label>
+            </>
+          )}
           <fieldset>
             <legend>Repas affichés</legend>
             <div className="checks">
@@ -130,59 +150,71 @@ export default function Planning() {
               ))}
             </div>
           </fieldset>
-          <p className="muted small">Ces réglages sont communs à vos deux comptes.</p>
+          <p className="muted small">Ces réglages ne concernent que ton compte.</p>
         </section>
       )}
 
       {error && <p className="error">{error}</p>}
       {!items ? <p className="muted">Chargement…</p> : (
-        <div className="week" style={{ ['--cols' as string]: Math.min(cfg.days, 7) }}>
-          {days.map((d) => {
-            const iso = toISODate(d)
-            // Un repas masqué dans les réglages reste visible s'il contient déjà quelque chose.
-            const visibleSlots = SLOTS.filter((s) => cfg.slots.includes(s) || items.some((x) => x.day === iso && x.slot === s))
-            return (
-              <section key={iso} className={`day card ${iso === today ? 'today' : ''} ${iso < today ? 'past' : ''}`}>
-                <h2>{formatDay(d)}</h2>
-                {visibleSlots.map((slot) => {
-                  const key = `${iso}|${slot}`
-                  const meals = items.filter((x) => x.day === iso && x.slot === slot)
-                  return (
-                    <div key={slot} className="slot">
-                      <span className="slot-label">{SLOT_LABELS[slot]}</span>
-                      <ul>
-                        {meals.map((m) => {
-                          const r = m.recipe_id ? byId.get(m.recipe_id) : null
-                          return (
-                            <li key={m.id} className="meal">
-                              {r ? <Link to={`/recette/${r.id}`}>{r.title}</Link> : <em>{m.note ?? '…'}</em>}
-                              <span className="move" title="Déplacer">⇄
-                                <select value={key} aria-label="Déplacer" onChange={(e) => move(m, e.target.value)}>
-                                  {!slotOptions.some((o) => o.value === key) && <option value={key}>(actuel)</option>}
-                                  {slotOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                                </select>
-                              </span>
-                              <button className="icon" onClick={() => remove(m.id)} aria-label="Retirer">✕</button>
-                            </li>
-                          )
-                        })}
-                      </ul>
-                      {adding === key ? (
-                        <MealAdder
-                          recipes={recipes}
-                          onPickRecipe={(id) => add(iso, slot, { recipe_id: id })}
-                          onNote={(note) => add(iso, slot, { note })}
-                          onClose={() => setAdding(null)}
-                        />
-                      ) : (
-                        <button className="add-meal" onClick={() => setAdding(key)}>+ ajouter</button>
-                      )}
-                    </div>
-                  )
-                })}
-              </section>
-            )
-          })}
+        <div className="plan-table-wrap">
+          <table className="plan-table">
+            <thead>
+              <tr>
+                <th className="col-day">Jour</th>
+                {columns.map((s) => <th key={s}>{SLOT_LABELS[s]}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {days.map((d) => {
+                const iso = toISODate(d)
+                const addingHere = adding?.startsWith(iso + '|')
+                const weekStart = monthly && d.getDay() === 1 && d.getDate() !== 1
+                return (
+                  <Fragment key={iso}>
+                    <tr className={`${iso === today ? 'today' : ''} ${iso < today ? 'past' : ''} ${weekStart ? 'week-start' : ''} ${d.getDay() === 0 || d.getDay() === 6 ? 'weekend' : ''}`}>
+                      <th scope="row" className="col-day">{formatRow(d)}</th>
+                      {columns.map((slot) => {
+                        const key = `${iso}|${slot}`
+                        const meals = items.filter((x) => x.day === iso && x.slot === slot)
+                        return (
+                          <td key={slot} className={adding === key ? 'active' : ''}>
+                            {meals.map((m) => {
+                              const r = m.recipe_id ? byId.get(m.recipe_id) : null
+                              return (
+                                <div key={m.id} className="meal">
+                                  {r ? <Link to={`/recette/${r.id}`}>{r.title}</Link> : <em>{m.note ?? '…'}</em>}
+                                  <span className="move" title="Déplacer">⇄
+                                    <select value={key} aria-label="Déplacer" onChange={(e) => move(m, e.target.value)}>
+                                      {slotOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                                    </select>
+                                  </span>
+                                  <button className="icon" onClick={() => remove(m.id)} aria-label="Retirer">✕</button>
+                                </div>
+                              )
+                            })}
+                            <button className="add-meal" onClick={() => setAdding(adding === key ? null : key)} aria-label={`Ajouter au ${SLOT_LABELS[slot].toLowerCase()}`}>+</button>
+                          </td>
+                        )
+                      })}
+                    </tr>
+                    {addingHere && (
+                      <tr className="adder-row">
+                        <td colSpan={columns.length + 1}>
+                          <p className="small muted">{formatRow(d)} – {SLOT_LABELS[adding!.split('|')[1] as Slot]}</p>
+                          <MealAdder
+                            recipes={recipes}
+                            onPickRecipe={(id) => add(iso, adding!.split('|')[1] as Slot, { recipe_id: id })}
+                            onNote={(note) => add(iso, adding!.split('|')[1] as Slot, { note })}
+                            onClose={() => setAdding(null)}
+                          />
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                )
+              })}
+            </tbody>
+          </table>
         </div>
       )}
     </main>

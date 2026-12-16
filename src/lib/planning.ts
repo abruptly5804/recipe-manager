@@ -2,31 +2,39 @@ import { supabase } from './supabase'
 
 export type Slot = 'matin' | 'midi' | 'gouter' | 'soir'
 export const SLOTS: Slot[] = ['matin', 'midi', 'gouter', 'soir']
-export const SLOT_LABELS: Record<Slot, string> = { matin: 'Matin', midi: 'Midi', gouter: 'Goûter', soir: 'Soir' }
+export const SLOT_LABELS: Record<Slot, string> = { matin: 'Petit-déjeuner', midi: 'Déjeuner', gouter: 'Goûter', soir: 'Dîner' }
 
-// Réglages partagés du planning (table settings, clé « planning »).
+// Réglages du planning, propres à chaque compte (stockés dans le profil Supabase de l'utilisateur).
+export type PlanView = 'semaine' | 'mois'
+
 export interface PlanningSettings {
-  startDay: number // jour de début, comme Date.getDay() : 0 = dimanche, 1 = lundi…
-  days: number // nombre de jours affichés
+  view: PlanView
+  startDay: number // jour de début en vue semaine, comme Date.getDay() : 0 = dimanche, 1 = lundi…
+  days: number // nombre de jours en vue semaine
   slots: Slot[] // repas affichés
 }
 
-export const DEFAULT_SETTINGS: PlanningSettings = { startDay: 1, days: 7, slots: ['midi', 'soir'] }
+export const DEFAULT_SETTINGS: PlanningSettings = { view: 'semaine', startDay: 1, days: 7, slots: ['midi', 'soir'] }
 export const WEEKDAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']
 
-export async function getPlanningSettings(): Promise<PlanningSettings> {
-  const { data, error } = await supabase.from('settings').select('value').eq('key', 'planning').maybeSingle()
-  if (error || !data) return DEFAULT_SETTINGS
-  const v = data.value as Partial<PlanningSettings>
+function sanitize(v: Partial<PlanningSettings> | null | undefined): PlanningSettings {
+  const d = DEFAULT_SETTINGS
+  if (!v) return d
   return {
-    startDay: Number.isInteger(v.startDay) && v.startDay! >= 0 && v.startDay! <= 6 ? v.startDay! : DEFAULT_SETTINGS.startDay,
-    days: Number.isInteger(v.days) && v.days! >= 1 && v.days! <= 14 ? v.days! : DEFAULT_SETTINGS.days,
-    slots: Array.isArray(v.slots) && v.slots.length ? SLOTS.filter((x) => v.slots!.includes(x)) : DEFAULT_SETTINGS.slots,
+    view: v.view === 'mois' ? 'mois' : 'semaine',
+    startDay: Number.isInteger(v.startDay) && v.startDay! >= 0 && v.startDay! <= 6 ? v.startDay! : d.startDay,
+    days: Number.isInteger(v.days) && v.days! >= 1 && v.days! <= 14 ? v.days! : d.days,
+    slots: Array.isArray(v.slots) && v.slots.length ? SLOTS.filter((x) => v.slots!.includes(x)) : d.slots,
   }
 }
 
+export async function getPlanningSettings(): Promise<PlanningSettings> {
+  const { data } = await supabase.auth.getUser()
+  return sanitize(data.user?.user_metadata?.planning)
+}
+
 export async function savePlanningSettings(value: PlanningSettings) {
-  const { error } = await supabase.from('settings').upsert({ key: 'planning', value, updated_at: new Date().toISOString() })
+  const { error } = await supabase.auth.updateUser({ data: { planning: value } })
   if (error) throw error
 }
 
@@ -67,9 +75,22 @@ export const mondayOf = (d: Date) => periodStart(d, 1)
 
 const dayFmt = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
 const shortFmt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' })
+const rowFmt = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric' })
+const monthFmt = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' })
 
 export const formatDay = (d: Date) => dayFmt.format(d)
 export const formatShort = (d: Date) => shortFmt.format(d)
+export const formatRow = (d: Date) => rowFmt.format(d) // « mer. 16 »
+export const formatMonth = (d: Date) => monthFmt.format(d) // « décembre 2026 »
+
+export function addMonths(d: Date, n: number): Date {
+  return new Date(d.getFullYear(), d.getMonth() + n, 1)
+}
+
+export function daysInMonth(d: Date): Date[] {
+  const n = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()
+  return Array.from({ length: n }, (_, i) => new Date(d.getFullYear(), d.getMonth(), i + 1))
+}
 
 export async function listPlan(from: string, to: string): Promise<PlanItem[]> {
   const { data, error } = await supabase

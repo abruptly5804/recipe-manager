@@ -123,3 +123,28 @@ legend { font-weight: 600; }
 .checks { display: flex; flex-wrap: wrap; gap: 14px; }
 .check { display: flex; align-items: center; gap: 6px; font-weight: 400; }
 .check input { width: auto; margin: 0; }
+
+/* Planning en tableau */
+.plan-toolbar { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+.segmented { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.segmented button { border: 0; background: var(--card); color: var(--ink); font: inherit; font-size: .9rem; padding: 6px 14px; cursor: pointer; }
+.segmented button.on { background: var(--accent); color: #fff; }
+.plan-table-wrap { overflow-x: auto; }
+.plan-table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 12px; table-layout: fixed; }
+.plan-table th, .plan-table td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+.plan-table thead th { font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); background: var(--bg); }
+.plan-table td + td, .plan-table th + td, .plan-table thead th + th { border-left: 1px solid var(--line); }
+.plan-table .col-day { width: 78px; white-space: nowrap; font-weight: 600; font-size: .9rem; text-transform: capitalize; }
+.plan-table tr.today { background: var(--accent-soft); }
+.plan-table tr.today .col-day { color: var(--accent); }
+.plan-table tr.past { opacity: .6; }
+.plan-table tr.weekend .col-day { color: var(--muted); }
+.plan-table tr.week-start > * { border-top: 2px solid var(--line); }
+.plan-table td.active { outline: 2px solid var(--accent); outline-offset: -2px; }
+.plan-table .meal { display: flex; align-items: baseline; gap: 2px; font-size: .92rem; padding: 1px 0; }
+.plan-table .meal > a, .plan-table .meal > em { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.plan-table .add-meal { font-size: 1.1rem; line-height: 1; padding: 2px 6px; opacity: .55; }
+.plan-table td:hover .add-meal, .plan-table td.active .add-meal { opacity: 1; }
+.plan-table .adder-row td { background: var(--bg); }
+.plan-table .adder-row .meal-adder { max-width: 480px; }
+@media (max-width: 560px) { .plan-table .col-day { width: 58px; font-size: .8rem; } .plan-table th, .plan-table td { padding: 5px 4px; } .planning { padding-left: 8px; padding-right: 8px; } }
