@@ -78,3 +78,16 @@ legend { font-weight: 600; }
 .preview { display: block; max-width: 220px; border-radius: 10px; margin: 6px 0; }
 .login { padding-top: 12vh; text-align: center; }
 .login form { text-align: left; }
+
+.cat-tree, .cat-tree ul { list-style: none; padding: 0; }
+.cat-tree > li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.cat-tree ul { margin: 4px 0 0 18px; }
+.cat-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cat-row > :first-child { flex: 1; }
+.filters { display: flex; gap: 8px; margin: 10px 0; }
+.filters select { margin: 0; }
+.category-crumb { display: inline-block; font-size: .85rem; font-weight: 600; color: var(--accent); text-decoration: none; }
+.related { margin-top: 24px; }
+.related ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.related a { display: inline-block; padding: 6px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); text-decoration: none; color: var(--ink); }
+.topbar nav { flex-wrap: wrap; justify-content: flex-end; }

@@ -1,8 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { Link } from 'react-router-dom'
+import CategorySelect from '../components/CategorySelect'
 import TagInput from '../components/TagInput'
-import { getRecipe, importFromUrl, listRecipes, saveRecipe, uploadPhoto } from '../lib/recipes'
-import { DEFAULT_TAGS, emptyDraft, SOURCE_LABELS, type RecipeDraft, type SourceType } from '../lib/types'
+import { getRecipe, importFromUrl, listCategories, listRecipes, saveRecipe, uploadPhoto } from '../lib/recipes'
+import { DEFAULT_TAGS, emptyDraft, SOURCE_LABELS, type Category, type RecipeDraft, type SourceType } from '../lib/types'
 
 const lines = (s: string) => s.split('\n')
 
@@ -16,11 +18,13 @@ export default function RecipeEdit() {
   const [importUrl, setImportUrl] = useState('')
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
+  const [cats, setCats] = useState<Category[]>([])
 
   useEffect(() => {
     listRecipes().then((rs) => {
       setKnownTags([...new Set([...DEFAULT_TAGS, ...rs.flatMap((r) => r.tags)])])
     }).catch(() => {})
+    listCategories().then(setCats).catch(() => {})
     if (id) {
       getRecipe(id).then((r) => {
         const { id: _i, created_at: _c, updated_at: _u, ...rest } = r
@@ -104,6 +108,10 @@ export default function RecipeEdit() {
       <form onSubmit={submit} className="stack">
         <label>Titre<input required value={draft.title} onChange={(e) => set('title', e.target.value)} /></label>
         <label>Description<textarea rows={2} value={draft.description ?? ''} onChange={(e) => set('description', e.target.value)} /></label>
+
+        <label>Catégorie <Link to="/categories" className="small">gérer la liste</Link>
+          <CategorySelect categories={cats} value={draft.category_id} onChange={(c) => set('category_id', c)} emptyLabel="Sans catégorie" />
+        </label>
 
         <fieldset>
           <legend>Tags</legend>

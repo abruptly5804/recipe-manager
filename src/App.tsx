@@ -6,6 +6,7 @@ import Login from './pages/Login'
 import RecipeList from './pages/RecipeList'
 import RecipeView from './pages/RecipeView'
 import RecipeEdit from './pages/RecipeEdit'
+import Categories from './pages/Categories'
 
 export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined)
@@ -33,6 +34,7 @@ export default function App() {
       <header className="topbar">
         <Link to="/" className="brand">🍲 Nos recettes</Link>
         <nav>
+          <Link to="/categories" className="btn ghost small">Catégories</Link>
           <Link to="/nouvelle" className="btn primary small">+ Recette</Link>
           <button className="btn ghost small" onClick={() => supabase.auth.signOut()}>Déconnexion</button>
         </nav>
@@ -42,6 +44,7 @@ export default function App() {
         <Route path="/nouvelle" element={<RecipeEdit />} />
         <Route path="/recette/:id" element={<RecipeView />} />
         <Route path="/recette/:id/modifier" element={<RecipeEdit />} />
+        <Route path="/categories" element={<Categories />} />
       </Routes>
     </BrowserRouter>
   )

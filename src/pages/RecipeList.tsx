@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { listRecipes } from '../lib/recipes'
-import { normalize, SOURCE_LABELS, type Recipe } from '../lib/types'
+import CategorySelect from '../components/CategorySelect'
+import { listCategories, listRecipes } from '../lib/recipes'
+import { categoryLabel, normalize, SOURCE_LABELS, type Category, type Recipe } from '../lib/types'
 
 export default function RecipeList() {
   const [recipes, setRecipes] = useState<Recipe[] | null>(null)
@@ -9,10 +10,19 @@ export default function RecipeList() {
   const [params, setParams] = useSearchParams()
   const query = params.get('q') ?? ''
   const selected = params.getAll('tag')
+  const cat = params.get('cat')
+  const [cats, setCats] = useState<Category[]>([])
 
   useEffect(() => {
     listRecipes().then(setRecipes).catch((e) => setError(e.message))
+    listCategories().then(setCats).catch(() => {})
   }, [])
+
+  // Une catégorie principale inclut ses sous-catégories.
+  const catIds = useMemo(() => {
+    if (!cat) return null
+    return new Set([cat, ...cats.filter((c) => c.parent_id === cat).map((c) => c.id)])
+  }, [cat, cats])
 
   const allTags = useMemo(() => {
     const count = new Map<string, number>()
@@ -23,16 +33,18 @@ export default function RecipeList() {
   const filtered = useMemo(() => {
     const q = normalize(query.trim())
     return (recipes ?? []).filter((r) => {
+      if (catIds && !(r.category_id && catIds.has(r.category_id))) return false
       if (!selected.every((t) => r.tags.includes(t))) return false
       if (!q) return true
       const hay = normalize([r.title, r.description, r.source, ...r.ingredients, ...r.tags].join(' '))
       return q.split(/\s+/).every((w) => hay.includes(w))
     })
-  }, [recipes, query, selected])
+  }, [recipes, query, selected, catIds])
 
-  function update(q: string, tags: string[]) {
+  function update(q: string, tags: string[], c: string | null = cat) {
     const p = new URLSearchParams()
     if (q) p.set('q', q)
+    if (c) p.set('cat', c)
     tags.forEach((t) => p.append('tag', t))
     setParams(p, { replace: true })
   }
@@ -53,6 +65,11 @@ export default function RecipeList() {
         value={query}
         onChange={(e) => update(e.target.value, selected)}
       />
+      {cats.length > 0 && (
+        <div className="filters">
+          <CategorySelect categories={cats} value={cat} onChange={(c) => update(query, selected, c)} emptyLabel="Toutes les catégories" />
+        </div>
+      )}
       {allTags.length > 0 && (
         <div className="chips scroll">
           {allTags.map(([t, n]) => (
@@ -76,6 +93,7 @@ export default function RecipeList() {
                 {r.photo_url ? <img src={r.photo_url} alt="" loading="lazy" /> : <div className="noimg">🍽️</div>}
                 <div className="tile-body">
                   <strong>{r.title}</strong>
+                  {r.category_id && <span className="category-crumb">{categoryLabel(cats, r.category_id)}</span>}
                   <span className="muted small">{SOURCE_LABELS[r.source_type]}{r.source ? ` · ${r.source}` : ''}</span>
                   <div className="chips">{r.tags.slice(0, 4).map((t) => <span key={t} className="chip tiny">{t}</span>)}</div>
                 </div>

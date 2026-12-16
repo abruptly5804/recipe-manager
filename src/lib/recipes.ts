@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import type { Recipe, RecipeDraft } from './types'
+import type { Category, Recipe, RecipeDraft } from './types'
 
 export async function listRecipes(): Promise<Recipe[]> {
   const { data, error } = await supabase.from('recipes').select('*').order('title')
@@ -74,4 +74,26 @@ export async function importFromUrl(url: string): Promise<ImportResult> {
     throw new Error(body?.error ?? "Import impossible depuis cette adresse.")
   }
   return data as ImportResult
+}
+
+export async function listCategories(): Promise<Category[]> {
+  const { data, error } = await supabase.from('categories').select('id, name, parent_id')
+  if (error) throw error
+  return data as Category[]
+}
+
+export async function addCategory(name: string, parent_id: string | null): Promise<Category> {
+  const { data, error } = await supabase.from('categories').insert({ name: name.trim(), parent_id }).select('id, name, parent_id').single()
+  if (error) throw new Error(error.code === '23505' ? 'Cette catégorie existe déjà.' : error.message)
+  return data as Category
+}
+
+export async function renameCategory(id: string, name: string) {
+  const { error } = await supabase.from('categories').update({ name: name.trim() }).eq('id', id)
+  if (error) throw new Error(error.code === '23505' ? 'Ce nom est déjà pris à cet endroit.' : error.message)
+}
+
+export async function deleteCategory(id: string) {
+  const { error } = await supabase.from('categories').delete().eq('id', id)
+  if (error) throw error
 }

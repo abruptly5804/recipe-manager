@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { deleteRecipe, getRecipe } from '../lib/recipes'
-import { formatMinutes, SOURCE_LABELS, type Recipe } from '../lib/types'
+import { deleteRecipe, getRecipe, listCategories, listRecipes } from '../lib/recipes'
+import { categoryLabel, formatMinutes, normalize, SOURCE_LABELS, type Category, type Recipe } from '../lib/types'
 
 export default function RecipeView() {
   const { id } = useParams()
@@ -9,10 +9,18 @@ export default function RecipeView() {
   const [recipe, setRecipe] = useState<Recipe | null>(null)
   const [error, setError] = useState('')
   const [done, setDone] = useState<Set<number>>(new Set())
+  const [cats, setCats] = useState<Category[]>([])
+  const [all, setAll] = useState<Recipe[]>([])
 
   useEffect(() => {
     if (id) getRecipe(id).then(setRecipe).catch((e) => setError(e.message))
+    setDone(new Set())
   }, [id])
+
+  useEffect(() => {
+    listCategories().then(setCats).catch(() => {})
+    listRecipes().then(setAll).catch(() => {})
+  }, [])
 
   async function remove() {
     if (!recipe || !confirm(`Supprimer « ${recipe.title} » ?`)) return
@@ -23,6 +31,19 @@ export default function RecipeView() {
   if (error) return <main className="page"><p className="error">{error}</p></main>
   if (!recipe) return <main className="page muted">Chargement…</main>
 
+  // Recettes associées : même sous-catégorie, ou sous-catégorie du même nom ailleurs
+  // (ex. « Pâtes › Pizza » et « Garnitures › Pizza »).
+  const mine = cats.find((c) => c.id === recipe.category_id)
+  const sameName = mine?.parent_id
+    ? new Set(cats.filter((c) => c.parent_id && normalize(c.name) === normalize(mine.name)).map((c) => c.id))
+    : new Set(mine ? [mine.id] : [])
+  const related = all.filter((r) => r.id !== recipe.id && r.category_id && sameName.has(r.category_id))
+  const groups = new Map<string, Recipe[]>()
+  related.forEach((r) => {
+    const label = categoryLabel(cats, r.category_id)
+    groups.set(label, [...(groups.get(label) ?? []), r])
+  })
+
   const times = [
     recipe.prep_minutes && `Préparation ${formatMinutes(recipe.prep_minutes)}`,
     recipe.cook_minutes && `Cuisson ${formatMinutes(recipe.cook_minutes)}`,
@@ -32,6 +53,9 @@ export default function RecipeView() {
   return (
     <main className="page recipe">
       {recipe.photo_url && <img className="hero" src={recipe.photo_url} alt="" />}
+      {recipe.category_id && (
+        <Link to={`/?cat=${recipe.category_id}`} className="category-crumb">{categoryLabel(cats, recipe.category_id)}</Link>
+      )}
       <h1>{recipe.title}</h1>
       {recipe.rating && <p className="stars">{'★'.repeat(recipe.rating)}{'☆'.repeat(5 - recipe.rating)}</p>}
       <div className="chips">
@@ -73,6 +97,18 @@ export default function RecipeView() {
         <section className="card notes">
           <h2>Nos notes</h2>
           <p>{recipe.notes}</p>
+        </section>
+      )}
+
+      {groups.size > 0 && (
+        <section className="related">
+          <h2>Ça va avec</h2>
+          {[...groups.entries()].map(([label, rs]) => (
+            <div key={label}>
+              <p className="muted small">{label}</p>
+              <ul>{rs.map((r) => <li key={r.id}><Link to={`/recette/${r.id}`}>{r.title}</Link></li>)}</ul>
+            </div>
+          ))}
         </section>
       )}
 

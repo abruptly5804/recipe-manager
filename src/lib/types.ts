@@ -14,6 +14,7 @@ export interface Recipe {
   source_url: string | null
   photo_url: string | null
   tags: string[]
+  category_id: string | null
   rating: number | null
   notes: string | null
   created_at: string
@@ -35,6 +36,7 @@ export const emptyDraft: RecipeDraft = {
   source_url: '',
   photo_url: '',
   tags: ['à tester'],
+  category_id: null,
   rating: null,
   notes: '',
 }
@@ -62,4 +64,29 @@ export function formatMinutes(m: number | null): string {
 
 export function normalize(s: string): string {
   return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+}
+
+export interface Category {
+  id: string
+  name: string
+  parent_id: string | null
+}
+
+export interface CategoryNode extends Category {
+  children: Category[]
+}
+
+export function categoryTree(cats: Category[]): CategoryNode[] {
+  const byName = (a: Category, b: Category) => a.name.localeCompare(b.name, 'fr')
+  return cats
+    .filter((c) => !c.parent_id)
+    .sort(byName)
+    .map((p) => ({ ...p, children: cats.filter((c) => c.parent_id === p.id).sort(byName) }))
+}
+
+export function categoryLabel(cats: Category[], id: string | null): string {
+  const c = cats.find((x) => x.id === id)
+  if (!c) return ''
+  const parent = cats.find((x) => x.id === c.parent_id)
+  return parent ? `${parent.name} › ${c.name}` : c.name
 }
