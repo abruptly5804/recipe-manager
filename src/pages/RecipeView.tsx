@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import AddToPlan from '../components/AddToPlan'
 import { deleteRecipe, getRecipe, listCategories, listRecipes } from '../lib/recipes'
 import { categoryLabel, formatMinutes, normalize, SOURCE_LABELS, type Category, type Recipe } from '../lib/types'
 
@@ -99,6 +100,8 @@ export default function RecipeView() {
           <p>{recipe.notes}</p>
         </section>
       )}
+
+      <AddToPlan recipeId={recipe.id} />
 
       {groups.size > 0 && (
         <section className="related">

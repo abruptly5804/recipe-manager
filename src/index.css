@@ -91,3 +91,30 @@ legend { font-weight: 600; }
 .related ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .related a { display: inline-block; padding: 6px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); text-decoration: none; color: var(--ink); }
 .topbar nav { flex-wrap: wrap; justify-content: flex-end; }
+
+.week-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.week-nav h1 { font-size: 1.2rem; text-align: center; margin: 0; }
+.center { text-align: center; }
+.week { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; }
+@media (min-width: 1100px) { .week { grid-template-columns: repeat(7, 1fr); } .planning { max-width: 1400px; } }
+.day { padding: 12px; }
+.day h2 { margin: 0 0 8px; font-size: 1rem; text-transform: capitalize; }
+.day.today { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.day.past { opacity: .7; }
+.slot { border-top: 1px dashed var(--line); padding: 6px 0; }
+.slot-label { font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.slot ul { list-style: none; padding: 0; margin: 4px 0; }
+.meal { display: flex; align-items: center; gap: 6px; padding: 3px 0; }
+.meal > a, .meal > em { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.move { position: relative; color: var(--muted); padding: 4px; cursor: pointer; }
+.move select { position: absolute; inset: 0; opacity: 0; margin: 0; padding: 0; cursor: pointer; }
+.icon { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: .9rem; padding: 4px; }
+.add-meal { border: 0; background: none; color: var(--accent); cursor: pointer; font: inherit; font-size: .9rem; padding: 2px 0; }
+.meal-adder input { margin: 4px 0; }
+.adder-list { list-style: none; padding: 0; margin: 0 0 4px; max-height: 220px; overflow-y: auto; }
+.adder-list button { width: 100%; text-align: left; border: 0; background: none; color: var(--ink); font: inherit; padding: 6px 4px; cursor: pointer; border-radius: 6px; }
+.adder-list button:hover { background: var(--accent-soft); }
+.adder-list .as-note { color: var(--accent); }
+.plan-box { margin-top: 20px; }
+.plan-box .row { flex-wrap: wrap; }
+.plan-box .row > * { flex: 1; min-width: 120px; }
