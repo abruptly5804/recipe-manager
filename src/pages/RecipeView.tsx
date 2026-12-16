@@ -57,7 +57,10 @@ export default function RecipeView() {
       {recipe.category_id && (
         <Link to={`/recettes?cat=${recipe.category_id}`} className="category-crumb">{categoryLabel(cats, recipe.category_id)}</Link>
       )}
-      <h1>{recipe.title}</h1>
+      <div className="recipe-title">
+        <h1>{recipe.title}</h1>
+        <Link to={`/recette/${recipe.id}/modifier`} className="btn primary small">✎ Modifier</Link>
+      </div>
       {recipe.rating && <p className="stars">{'★'.repeat(recipe.rating)}{'☆'.repeat(5 - recipe.rating)}</p>}
       <div className="chips">
         {recipe.tags.map((t) => <Link key={t} to={`/recettes?tag=${encodeURIComponent(t)}`} className="chip">{t}</Link>)}
@@ -116,7 +119,7 @@ export default function RecipeView() {
       )}
 
       <div className="actions">
-        <Link to={`/recette/${recipe.id}/modifier`} className="btn primary">Modifier</Link>
+        <Link to={`/recette/${recipe.id}/modifier`} className="btn">Modifier</Link>
         <button className="btn danger" onClick={remove}>Supprimer</button>
       </div>
     </main>
