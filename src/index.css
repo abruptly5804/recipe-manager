@@ -96,7 +96,7 @@ legend { font-weight: 600; }
 .week-nav h1 { font-size: 1.2rem; text-align: center; margin: 0; }
 .center { text-align: center; }
 .week { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; }
-@media (min-width: 1100px) { .week { grid-template-columns: repeat(7, 1fr); } .planning { max-width: 1400px; } }
+@media (min-width: 1100px) { .week { grid-template-columns: repeat(var(--cols, 7), 1fr); } .planning { max-width: 1400px; } }
 .day { padding: 12px; }
 .day h2 { margin: 0 0 8px; font-size: 1rem; text-transform: capitalize; }
 .day.today { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
@@ -118,3 +118,8 @@ legend { font-weight: 600; }
 .plan-box { margin-top: 20px; }
 .plan-box .row { flex-wrap: wrap; }
 .plan-box .row > * { flex: 1; min-width: 120px; }
+
+.settings { max-width: 520px; margin: 0 auto 12px; }
+.checks { display: flex; flex-wrap: wrap; gap: 14px; }
+.check { display: flex; align-items: center; gap: 6px; font-weight: 400; }
+.check input { width: auto; margin: 0; }

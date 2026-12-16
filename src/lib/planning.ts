@@ -1,8 +1,34 @@
 import { supabase } from './supabase'
 
-export type Slot = 'midi' | 'soir'
-export const SLOTS: Slot[] = ['midi', 'soir']
-export const SLOT_LABELS: Record<Slot, string> = { midi: 'Midi', soir: 'Soir' }
+export type Slot = 'matin' | 'midi' | 'gouter' | 'soir'
+export const SLOTS: Slot[] = ['matin', 'midi', 'gouter', 'soir']
+export const SLOT_LABELS: Record<Slot, string> = { matin: 'Matin', midi: 'Midi', gouter: 'Goûter', soir: 'Soir' }
+
+// Réglages partagés du planning (table settings, clé « planning »).
+export interface PlanningSettings {
+  startDay: number // jour de début, comme Date.getDay() : 0 = dimanche, 1 = lundi…
+  days: number // nombre de jours affichés
+  slots: Slot[] // repas affichés
+}
+
+export const DEFAULT_SETTINGS: PlanningSettings = { startDay: 1, days: 7, slots: ['midi', 'soir'] }
+export const WEEKDAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']
+
+export async function getPlanningSettings(): Promise<PlanningSettings> {
+  const { data, error } = await supabase.from('settings').select('value').eq('key', 'planning').maybeSingle()
+  if (error || !data) return DEFAULT_SETTINGS
+  const v = data.value as Partial<PlanningSettings>
+  return {
+    startDay: Number.isInteger(v.startDay) && v.startDay! >= 0 && v.startDay! <= 6 ? v.startDay! : DEFAULT_SETTINGS.startDay,
+    days: Number.isInteger(v.days) && v.days! >= 1 && v.days! <= 14 ? v.days! : DEFAULT_SETTINGS.days,
+    slots: Array.isArray(v.slots) && v.slots.length ? SLOTS.filter((x) => v.slots!.includes(x)) : DEFAULT_SETTINGS.slots,
+  }
+}
+
+export async function savePlanningSettings(value: PlanningSettings) {
+  const { error } = await supabase.from('settings').upsert({ key: 'planning', value, updated_at: new Date().toISOString() })
+  if (error) throw error
+}
 
 export interface PlanItem {
   id: string
@@ -30,11 +56,14 @@ export function addDays(d: Date, n: number): Date {
   return r
 }
 
-export function mondayOf(d: Date): Date {
+// Début de la période contenant d (dernier jour « startDay » passé, ou d lui-même).
+export function periodStart(d: Date, startDay = 1): Date {
   const r = new Date(d.getFullYear(), d.getMonth(), d.getDate())
-  r.setDate(r.getDate() - ((r.getDay() + 6) % 7))
+  r.setDate(r.getDate() - ((r.getDay() - startDay + 7) % 7))
   return r
 }
+
+export const mondayOf = (d: Date) => periodStart(d, 1)
 
 const dayFmt = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
 const shortFmt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' })
