@@ -39,10 +39,10 @@ export async function deleteRecipe(id: string) {
 }
 
 // Réduit la photo (1600 px max, JPEG) avant envoi : ~300 Ko au lieu de 3-5 Mo.
-async function shrink(file: File): Promise<Blob> {
+async function shrink(file: File, maxSide = 1600): Promise<Blob> {
   try {
     const bitmap = await createImageBitmap(file)
-    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height))
+    const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height))
     const canvas = document.createElement('canvas')
     canvas.width = Math.round(bitmap.width * scale)
     canvas.height = Math.round(bitmap.height * scale)
@@ -96,4 +96,21 @@ export async function renameCategory(id: string, name: string) {
 export async function deleteCategory(id: string) {
   const { error } = await supabase.from('categories').delete().eq('id', id)
   if (error) throw error
+}
+
+// Photo d'une page de livre -> recette (fonction Supabase qui appelle Claude).
+export async function importFromPhoto(file: File): Promise<ImportResult> {
+  const blob = await shrink(file, 2000)
+  const bytes = new Uint8Array(await blob.arrayBuffer())
+  let binary = ''
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+  const media_type = blob.type === 'image/png' || blob.type === 'image/webp' ? blob.type : 'image/jpeg'
+  const { data, error } = await supabase.functions.invoke(import.meta.env.VITE_PHOTO_FUNCTION || 'read-recipe-photo', {
+    body: { image: btoa(binary), media_type },
+  })
+  if (error) {
+    const body = await (error as { context?: Response }).context?.json?.().catch(() => null)
+    throw new Error(body?.error ?? 'Lecture de la photo impossible.')
+  }
+  return data as ImportResult
 }

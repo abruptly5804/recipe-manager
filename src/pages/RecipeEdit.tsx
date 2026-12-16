@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { Link } from 'react-router-dom'
 import CategorySelect from '../components/CategorySelect'
 import TagInput from '../components/TagInput'
-import { getRecipe, importFromUrl, listCategories, listRecipes, saveRecipe, uploadPhoto } from '../lib/recipes'
+import { getRecipe, importFromPhoto, importFromUrl, listCategories, listRecipes, saveRecipe, uploadPhoto } from '../lib/recipes'
 import { DEFAULT_TAGS, emptyDraft, SOURCE_LABELS, type Category, type RecipeDraft, type SourceType } from '../lib/types'
 
 const lines = (s: string) => s.split('\n')
@@ -55,6 +55,24 @@ export default function RecipeEdit() {
     }
   }
 
+  async function doPhotoImport(file?: File) {
+    if (!file) return
+    setBusy(true)
+    setStatus('Lecture de la page… (quelques secondes)')
+    try {
+      const r = await importFromPhoto(file)
+      const { suggested_tags = [], error: _e, ...fields } = r
+      setDraft((d) => ({ ...d, ...fields, tags: [...new Set([...d.tags, ...suggested_tags])] }))
+      setIngredientsText((fields.ingredients ?? []).join('\n'))
+      setStepsText((fields.steps ?? []).join('\n\n'))
+      setStatus('Recette lue : vérifiez les quantités, puis indiquez le livre et la page dans « Détail ».')
+    } catch (e) {
+      setStatus((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function onPhoto(file?: File) {
     if (!file) return
     setBusy(true)
@@ -99,7 +117,11 @@ export default function RecipeEdit() {
               <button type="button" className="btn" onClick={doImport} disabled={busy || !importUrl}>Importer</button>
             </div>
           </label>
-          <p className="muted small">Fonctionne avec la plupart des sites de recettes. Sinon, remplissez à la main ci-dessous.</p>
+          <p className="muted small">Fonctionne avec la plupart des sites de recettes.</p>
+          <label>Ou depuis une photo d’un livre
+            <input type="file" accept="image/*" disabled={busy} onChange={(e) => { doPhotoImport(e.target.files?.[0]); e.target.value = '' }} />
+          </label>
+          <p className="muted small">Prenez la page bien à plat, en entier. Sinon, remplissez à la main ci-dessous.</p>
         </section>
       )}
 
