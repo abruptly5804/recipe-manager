@@ -118,10 +118,15 @@ export default function RecipeEdit() {
             </div>
           </label>
           <p className="muted small">Fonctionne avec la plupart des sites de recettes.</p>
-          <label>Ou depuis une photo d’un livre
-            <input type="file" accept="image/*" disabled={busy} onChange={(e) => { doPhotoImport(e.target.files?.[0]); e.target.value = '' }} />
-          </label>
-          <p className="muted small">Prenez la page bien à plat, en entier. Sinon, remplissez à la main ci-dessous.</p>
+          {import.meta.env.VITE_PHOTO_FUNCTION && (
+            <>
+              <label>Ou depuis une photo d’un livre
+                <input type="file" accept="image/*" disabled={busy} onChange={(e) => { doPhotoImport(e.target.files?.[0]); e.target.value = '' }} />
+              </label>
+              <p className="muted small">Prenez la page bien à plat, en entier.</p>
+            </>
+          )}
+          <p className="muted small">Sinon, remplissez à la main ci-dessous.</p>
         </section>
       )}
 

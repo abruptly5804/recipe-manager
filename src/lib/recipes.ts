@@ -105,7 +105,7 @@ export async function importFromPhoto(file: File): Promise<ImportResult> {
   let binary = ''
   for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
   const media_type = blob.type === 'image/png' || blob.type === 'image/webp' ? blob.type : 'image/jpeg'
-  const { data, error } = await supabase.functions.invoke(import.meta.env.VITE_PHOTO_FUNCTION || 'read-recipe-photo', {
+  const { data, error } = await supabase.functions.invoke(import.meta.env.VITE_PHOTO_FUNCTION, {
     body: { image: btoa(binary), media_type },
   })
   if (error) {
