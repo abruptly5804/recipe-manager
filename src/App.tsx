@@ -40,7 +40,7 @@ export default function App() {
         <Link to="/" className="brand">🍲 Nos recettes</Link>
         <nav>
           <NavLink to="/recettes" className="btn ghost small">Recettes</NavLink>
-          <NavLink to="/planning" className="btn ghost small">Planning</NavLink>
+          <NavLink to="/planning" className="btn ghost small">Repas</NavLink>
           <NavLink to="/courses" className="btn ghost small">Courses</NavLink>
           <NavLink to="/reserves" className="btn ghost small">Réserves</NavLink>
           <NavLink to="/stats" className="btn ghost small" title="Statistiques">📊</NavLink>

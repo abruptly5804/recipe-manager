@@ -13,7 +13,7 @@ export default function Stock() {
   const [params, setParams] = useSearchParams()
   const lieu = params.get('lieu')
   const cave = lieu === 'cave'
-  const place: Place = lieu === 'placard' || lieu === 'apero' ? lieu : 'congelateur'
+  const place: Place = lieu === 'congelateur' || lieu === 'apero' ? lieu : 'placard'
   const [items, setItems] = useState<StockItem[] | null>(null)
   const [recipes, setRecipes] = useState<Recipe[]>([])
   const [inCart, setInCart] = useState<Set<string>>(new Set())
@@ -118,8 +118,8 @@ export default function Stock() {
 
   const tabs = (
     <div className="segmented" role="tablist">
-      <button className={!cave && place === 'congelateur' ? 'on' : ''} onClick={() => setParams({})}>🧊 Congélateur <span className="count">{freezer.reduce((n, x) => n + (x.portions ?? 1), 0)}</span></button>
-      <button className={!cave && place === 'placard' ? 'on' : ''} onClick={() => setParams({ lieu: 'placard' })}>🫙 Placards {toBuy > 0 && <span className="count warn">{toBuy}</span>}</button>
+      <button className={!cave && place === 'placard' ? 'on' : ''} onClick={() => setParams({})}>🫙 Placards {toBuy > 0 && <span className="count warn">{toBuy}</span>}</button>
+      <button className={!cave && place === 'congelateur' ? 'on' : ''} onClick={() => setParams({ lieu: 'congelateur' })}>🧊 Congélateur <span className="count">{freezer.reduce((n, x) => n + (x.portions ?? 1), 0)}</span></button>
       <button className={!cave && place === 'apero' ? 'on' : ''} onClick={() => setParams({ lieu: 'apero' })}>🍸 Apéro {aperoToBuy > 0 && <span className="count warn">{aperoToBuy}</span>}</button>
       <button className={cave ? 'on' : ''} onClick={() => setParams({ lieu: 'cave' })}>🍷 Cave</button>
     </div>
@@ -168,7 +168,7 @@ export default function Stock() {
 
       {!items ? <p className="muted">Chargement…</p> : list.length === 0 ? (
         <p className="muted">{place === 'congelateur'
-          ? 'Le congélateur est vide. Ajoute ici tes plats de restes congelés : ils seront proposés dans le planning.'
+          ? 'Le congélateur est vide. Ajoute ici tes plats de restes congelés : ils seront proposés dans les repas.'
           : place === 'apero'
             ? 'Range ici ce qu’il faut pour l’apéro : sirops, sodas, bières, alcools, grignotage… (les vins sont dans l’onglet 🍷 Cave).'
             : 'Ajoute les ingrédients que tu as toujours (huiles, épices, sel, poivre…) : ils ne seront plus proposés dans la liste de courses.'}</p>
@@ -243,7 +243,7 @@ export default function Stock() {
                         <input list="stock-categories" defaultValue={it.category ?? ''} placeholder={categoryOf({ ...it, category: null })}
                           onBlur={(e) => { const c = e.target.value.trim() || null; if (c !== it.category) patch(it, { category: c }) }} />
                       </label>
-                      <p className="muted small">Avec une quantité, la liste de courses calcule ce qui manque pour les recettes du planning, arrondi au conditionnement (ex. il en faut 5, 3 en stock, vendu par 6 → 6 à acheter).</p>
+                      <p className="muted small">Avec une quantité, la liste de courses calcule ce qui manque pour les recettes des repas prévus, arrondi au conditionnement (ex. il en faut 5, 3 en stock, vendu par 6 → 6 à acheter).</p>
                     </div>
                   )}
                 </li>

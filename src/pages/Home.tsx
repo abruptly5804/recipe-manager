@@ -86,7 +86,7 @@ export default function Home() {
       <section>
         <div className="section-head">
           <h2>Les repas de la semaine</h2>
-          <Link to="/planning" className="btn ghost small">Ouvrir le planning →</Link>
+          <Link to="/planning" className="btn ghost small">Voir les repas →</Link>
         </div>
         <div className="home-week">
           {days.map((d) => {

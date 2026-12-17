@@ -255,7 +255,7 @@ export default function Shopping({ embedded = false, defaultFrom, defaultTo }: P
       </form>
 
       <details className="card shop-plan" open={!!proposals}>
-        <summary>🗓️ Ajouter les ingrédients du planning</summary>
+        <summary>🗓️ Ajouter les ingrédients des repas prévus</summary>
         <div className="shop-range">
           <label>Du<input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
           <label>au<input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} /></label>

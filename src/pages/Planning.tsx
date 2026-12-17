@@ -256,7 +256,7 @@ export default function Planning() {
           )}
           <div className="row">
             {ideas.some((x) => x.keep) && (
-              <button className="btn primary small" onClick={acceptIdeas}>Ajouter au planning ({ideas.filter((x) => x.keep).length})</button>
+              <button className="btn primary small" onClick={acceptIdeas}>Ajouter aux repas ({ideas.filter((x) => x.keep).length})</button>
             )}
             <button className="btn small" onClick={() => { setSalt(salt + 1); suggestMeals(salt + 1) }}>Autres idées</button>
             <button className="btn ghost small" onClick={() => setIdeas(null)}>Fermer</button>
