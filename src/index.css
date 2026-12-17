@@ -425,3 +425,7 @@ select option.opt-parent { font-weight: 700; }
 /* Liens dans les listes : couleur du texte, soulignés seulement au survol. */
 .plain a, .rank a { color: var(--ink); font-weight: 500; }
 .plain a:hover, .rank a:hover { color: var(--accent); }
+.proposal-group h3 { font-size: .95rem; margin: 12px 0 4px; }
+.proposal-group:first-of-type h3 { margin-top: 4px; }
+/* Navigation et boutons : jamais soulignés au survol. */
+.btn:hover, .topbar a:hover, .chip:hover, .brand:hover { text-decoration: none; }

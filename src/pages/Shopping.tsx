@@ -287,18 +287,27 @@ export default function Shopping({ embedded = false, defaultFrom, defaultTo }: P
         ) : (
           <>
             <p className="muted small">Décoche ce que tu as déjà à la maison.</p>
-            <ul className="proposals">
-              {proposals.map((p, i) => (
-                <li key={i}>
-                  <label className="check">
-                    <input type="checkbox" checked={p.keep} onChange={(e) => setProposals((ps) => ps!.map((x, j) => (j === i ? { ...x, keep: e.target.checked } : x)))} />
-                    <span>{p.quantity ? <strong>{String(p.quantity).replace('.', ',')}{p.unit ? ` ${p.unit}` : ' ×'} </strong> : null}{p.label}</span>
-                    {p.note && <span className="small shop-calc"> · {p.note}</span>}
-                    <span className="muted small"> · {p.recipeTitle}{p.already ? ' · déjà dans la liste' : ''}{p.pantry ? ` · 🫙 ${p.pantry.includes(':') ? p.pantry : 'au placard'}` : ''}</span>
-                  </label>
-                </li>
-              ))}
-            </ul>
+            {/* Un bloc par repas prévu (une recette prévue 2 fois apparaît 2 fois, avec sa date). */}
+            {[...new Set(proposals.map((p) => `${p.plan_day}|${p.recipe_id}`))].map((g) => {
+              const first = proposals.find((p) => `${p.plan_day}|${p.recipe_id}` === g)!
+              return (
+                <div key={g} className="proposal-group">
+                  <h3>{first.plan_day ? <>{first.recipeTitle} <span className="muted small">· {formatShort(parseISODate(first.plan_day))}</span></> : <>Calculé d’après tes réserves <span className="muted small">· {first.recipeTitle}</span></>}</h3>
+                  <ul className="proposals">
+                    {proposals.map((p, i) => `${p.plan_day}|${p.recipe_id}` !== g ? null : (
+                      <li key={i}>
+                        <label className="check">
+                          <input type="checkbox" checked={p.keep} onChange={(e) => setProposals((ps) => ps!.map((x, j) => (j === i ? { ...x, keep: e.target.checked } : x)))} />
+                          <span>{p.quantity ? <strong>{String(p.quantity).replace('.', ',')}{p.unit ? ` ${p.unit}` : ' ×'} </strong> : null}{p.label}</span>
+                          {p.note && <span className="small shop-calc"> · {p.note}</span>}
+                          {(p.already || p.pantry) && <span className="muted small">{p.already ? ' · déjà dans la liste' : ''}{p.pantry ? ` · 🫙 ${p.pantry.includes(':') ? p.pantry : 'au placard'}` : ''}</span>}
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )
+            })}
             <div className="row">
               <button className="btn primary small" onClick={confirmProposals} disabled={adding}>
                 Ajouter {proposals.filter((p) => p.keep).length} article{proposals.filter((p) => p.keep).length > 1 ? 's' : ''}
