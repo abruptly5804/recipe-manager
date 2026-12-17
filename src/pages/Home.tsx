@@ -150,7 +150,10 @@ export default function Home() {
         <section>
           <div className="section-head">
             <h2>Ajoutées récemment</h2>
+            <span>
+            <Link to="/stats" className="btn ghost small">📊 Statistiques</Link>
             <Link to="/recettes" className="btn ghost small">Toutes les recettes →</Link>
+          </span>
           </div>
           <ul className="grid">
             {latest.map((r) => (
