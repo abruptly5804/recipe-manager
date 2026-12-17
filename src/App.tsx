@@ -10,6 +10,7 @@ import RecipeEdit from './pages/RecipeEdit'
 import Categories from './pages/Categories'
 import Planning from './pages/Planning'
 import Shopping from './pages/Shopping'
+import Stock from './pages/Stock'
 
 export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined)
@@ -40,6 +41,7 @@ export default function App() {
           <NavLink to="/recettes" className="btn ghost small">Recettes</NavLink>
           <NavLink to="/planning" className="btn ghost small">Planning</NavLink>
           <NavLink to="/courses" className="btn ghost small">Courses</NavLink>
+          <NavLink to="/reserves" className="btn ghost small">Réserves</NavLink>
           <NavLink to="/categories" className="btn ghost small">Catégories</NavLink>
           <Link to="/nouvelle" className="btn primary small">+ Recette</Link>
           <button className="btn ghost small" onClick={() => supabase.auth.signOut()}>Déconnexion</button>
@@ -54,6 +56,7 @@ export default function App() {
         <Route path="/categories" element={<Categories />} />
         <Route path="/planning" element={<Planning />} />
         <Route path="/courses" element={<Shopping />} />
+        <Route path="/reserves" element={<Stock />} />
       </Routes>
     </BrowserRouter>
   )

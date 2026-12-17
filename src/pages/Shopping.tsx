@@ -9,6 +9,7 @@ import {
   addShopping, aisleEmoji, AISLES, formatQuantity, getAisleEmojis, getAisleMemory, getAisles, ingredientKey, listShopping, OTHER, rememberAisle, removeShopping,
   updateShopping, type AisleEmojis, type AisleMemory, type ShoppingItem,
 } from '../lib/shopping'
+import { findInPantry, listStock } from '../lib/stock'
 import type { Recipe } from '../lib/types'
 
 interface Proposal {
@@ -18,6 +19,7 @@ interface Proposal {
   plan_day: string
   recipeTitle: string
   already: boolean // déjà présent (non coché) dans la liste
+  pantry: string | null // produit des placards correspondant (en stock)
   keep: boolean
 }
 
@@ -67,6 +69,8 @@ export default function Shopping({ embedded = false, defaultFrom, defaultTo }: P
     const plan = await run(() => listPlan(from, to))
     if (!plan) return
     const inList = new Set((items ?? []).filter((i) => !i.checked).map((i) => ingredientKey(i.label)))
+    // Ce qui est en stock dans les placards n'est pas coché d'office.
+    const pantry = (await listStock().catch(() => [])).filter((s) => s.place === 'placard' && s.level === 'ok')
     const list: Proposal[] = []
     for (const p of plan) {
       const r = p.recipe_id ? byId.get(p.recipe_id) : null
@@ -75,7 +79,8 @@ export default function Shopping({ embedded = false, defaultFrom, defaultTo }: P
         if (!ing.trim()) continue
         const key = ingredientKey(ing)
         const already = inList.has(key)
-        list.push({ key, label: ing.trim(), recipe_id: r.id, plan_day: p.day, recipeTitle: r.title, already, keep: !already })
+        const stocked = findInPantry(ing, pantry)
+        list.push({ key, label: ing.trim(), recipe_id: r.id, plan_day: p.day, recipeTitle: r.title, already, pantry: stocked?.label ?? null, keep: !already && !stocked })
       }
     }
     setProposals(list)
@@ -223,7 +228,7 @@ export default function Shopping({ embedded = false, defaultFrom, defaultTo }: P
                   <label className="check">
                     <input type="checkbox" checked={p.keep} onChange={(e) => setProposals((ps) => ps!.map((x, j) => (j === i ? { ...x, keep: e.target.checked } : x)))} />
                     <span>{p.label}</span>
-                    <span className="muted small"> · {p.recipeTitle}{p.already ? ' · déjà dans la liste' : ''}</span>
+                    <span className="muted small"> · {p.recipeTitle}{p.already ? ' · déjà dans la liste' : ''}{p.pantry ? ' · 🫙 au placard' : ''}</span>
                   </label>
                 </li>
               ))}

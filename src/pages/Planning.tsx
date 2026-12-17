@@ -9,6 +9,7 @@ import {
 } from '../lib/planning'
 import { listCategories, listRecipes } from '../lib/recipes'
 import { proposeMeals, rankRecipes, type Suggestion } from '../lib/suggest'
+import { listStock, removeStock, updateStock, type StockItem } from '../lib/stock'
 import { isDough, type Category, type Recipe } from '../lib/types'
 
 export default function Planning() {
@@ -39,6 +40,7 @@ export default function Planning() {
   const [history, setHistory] = useState<PlanItem[]>([])
   const [ideas, setIdeas] = useState<{ day: string; slot: Slot; suggestion: Suggestion; keep: boolean }[] | null>(null)
   const [salt, setSalt] = useState(0)
+  const [freezer, setFreezer] = useState<StockItem[]>([])
   // Volet « Courses » à côté du planning (mémorisé sur cet appareil).
   const [cart, setCart] = useState(() => localStorage.getItem('planning:courses') === '1')
   const [cartOpen, setCartOpen] = useState(true) // sur téléphone : volet déplié ou réduit à sa barre
@@ -50,6 +52,7 @@ export default function Planning() {
     listRecipes().then(setRecipes).catch(() => {})
     listCategories().then(setCategories).catch(() => {})
     getRemovedLeftovers().then(setRemovedLeftovers).catch(() => {})
+    listStock().then((s) => setFreezer(s.filter((x) => x.place === 'congelateur'))).catch(() => {})
     getPlanningSettings().then(setSettings)
   }, [])
 
@@ -146,6 +149,19 @@ export default function Planning() {
     setIdeas(null)
   }
 
+  // Un plat du congélateur prévu au planning : une portion de moins (retiré à la dernière).
+  async function addFrozen(day: string, slot: Slot, f: StockItem) {
+    await add(day, slot, f.recipe_id ? { recipe_id: f.recipe_id } : { note: `🧊 ${f.label}` })
+    const left = (f.portions ?? 1) - 1
+    if (left <= 0) {
+      await run(() => removeStock(f.id))
+      setFreezer((xs) => xs.filter((x) => x.id !== f.id))
+    } else {
+      await run(() => updateStock(f.id, { portions: left }))
+      setFreezer((xs) => xs.map((x) => (x.id === f.id ? { ...x, portions: left } : x)))
+    }
+  }
+
   async function remove(id: string) {
     await run(() => removePlanItem(id))
     setItems((xs) => (xs ?? []).filter((x) => x.id !== id))
@@ -184,6 +200,8 @@ export default function Planning() {
         onPickRecipe={(id) => add(iso, slot, { recipe_id: id })}
         onNote={(note) => add(iso, slot, { note })}
         onClose={() => setAdding(null)}
+        freezer={freezer}
+        onPickFrozen={(f) => addFrozen(iso, slot, f)}
       />
     )
   }

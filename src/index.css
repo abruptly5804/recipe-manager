@@ -290,3 +290,22 @@ select option.opt-parent { font-weight: 700; }
   .cart-chevron { display: none; }
   .plan-main { min-width: 0; }
 }
+
+/* Réserves */
+.stock .segmented { margin: 4px 0 12px; }
+.stock .count { font-size: .75rem; margin-left: 4px; opacity: .8; }
+.stock .count.warn { background: var(--accent); color: #fff; border-radius: 999px; padding: 0 6px; opacity: 1; }
+.stock-add { margin-bottom: 12px; }
+.stock-add .row label { flex: 1; font-weight: normal; }
+.stock-list { list-style: none; padding: 0; margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+.stock-item { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding: 8px 10px; border-top: 1px solid var(--line); }
+.stock-item:first-child { border-top: 0; }
+.stock-main { flex: 1; min-width: 9rem; display: flex; flex-direction: column; }
+.stock .warn { color: var(--danger); }
+.portions { display: inline-flex; align-items: center; gap: 2px; }
+.portions strong { min-width: 1.4em; text-align: center; }
+.segmented.tiny button { font-size: .75rem; padding: 3px 8px; }
+.segmented.tiny .on.l-bas { background: #d99a2b; border-color: #d99a2b; }
+.segmented.tiny .on.l-vide { background: var(--danger); border-color: var(--danger); }
+.stock-item.level-vide .stock-main strong { color: var(--muted); text-decoration: line-through; }
+.adder-list .as-frozen { color: var(--ink); }
