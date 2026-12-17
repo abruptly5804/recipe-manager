@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { findDurations, formatTimer } from '../lib/cooking'
+import type { YouTubeVideo } from '../lib/youtube'
+import YouTubePlayer from './YouTubePlayer'
 
 interface Timer { id: number; label: string; end: number; total: number; done: boolean }
 
@@ -9,12 +11,14 @@ interface Props {
   ingredients: string[] // déjà ajustés aux portions choisies
   servingsLabel: string
   onClose: () => void
+  video?: YouTubeVideo | null
 }
 
 // Mode cuisine : plein écran, une étape à la fois en grand, écran maintenu allumé, minuteurs.
-export default function CookMode({ title, steps, ingredients, servingsLabel, onClose }: Props) {
+export default function CookMode({ title, steps, ingredients, servingsLabel, onClose, video }: Props) {
   const [i, setI] = useState(0)
   const [showIng, setShowIng] = useState(false)
+  const [showVideo, setShowVideo] = useState(false)
   const [timers, setTimers] = useState<Timer[]>([])
   const [now, setNow] = useState(Date.now())
   const [wakeOk, setWakeOk] = useState<boolean | null>(null)
@@ -88,6 +92,7 @@ export default function CookMode({ title, steps, ingredients, servingsLabel, onC
       <header className="cook-top">
         <strong className="cook-title">{title}</strong>
         <button className={`btn small ${showIng ? 'primary' : ''}`} onClick={() => setShowIng(!showIng)}>🥕 Ingrédients</button>
+        {video && <button className={`btn small ${showVideo ? 'primary' : ''}`} onClick={() => setShowVideo(!showVideo)}>▶ Vidéo</button>}
         <button className="btn small" onClick={onClose}>✕ Quitter</button>
       </header>
 
@@ -101,6 +106,8 @@ export default function CookMode({ title, steps, ingredients, servingsLabel, onC
           ))}
         </div>
       )}
+
+      {video && showVideo && <div className="cook-video"><YouTubePlayer video={video} title={title} /></div>}
 
       {showIng ? (
         <div className="cook-ing">

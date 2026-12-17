@@ -3,6 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import AddToPlan from '../components/AddToPlan'
 import HeroPhoto from '../components/HeroPhoto'
 import CookMode from '../components/CookMode'
+import YouTubePlayer from '../components/YouTubePlayer'
+import { findYouTube } from '../lib/youtube'
 import { parseServings, scaleIngredient } from '../lib/cooking'
 import { COLORS, listWines, readiness, READINESS, winesFor, type Wine } from '../lib/wine'
 import { deleteRecipe, getRecipe, listCategories, listRecipes } from '../lib/recipes'
@@ -59,6 +61,7 @@ export default function RecipeView() {
     recipe.cook_minutes && `Cuisson ${formatMinutes(recipe.cook_minutes)}`,
   ].filter(Boolean)
   const base = parseServings(recipe.servings)
+  const video = findYouTube(recipe.source_url, recipe.description, recipe.notes)
   const factor = base && people ? people / base : 1
   const ingredients = recipe.ingredients.map((x) => scaleIngredient(x, factor))
   const peopleLabel = people ? `${String(Math.round(people * 10) / 10).replace('.', ',')} personne${people > 1 ? 's' : ''}` : recipe.servings ?? ''
@@ -89,12 +92,19 @@ export default function RecipeView() {
         ) : recipe.servings ? <span className="muted">{recipe.servings}</span> : null}
         {recipe.steps.length > 0 && <button className="btn small primary cook-btn" onClick={() => setCooking(true)}>👩‍🍳 Mode cuisine</button>}
       </div>
-      {cooking && <CookMode title={recipe.title} steps={recipe.steps} ingredients={ingredients} servingsLabel={peopleLabel} onClose={() => setCooking(false)} />}
+      {cooking && <CookMode video={video} title={recipe.title} steps={recipe.steps} ingredients={ingredients} servingsLabel={peopleLabel} onClose={() => setCooking(false)} />}
       {recipe.description && <p>{recipe.description}</p>}
       <p className="muted small">
         Source : {SOURCE_LABELS[recipe.source_type]}{recipe.source ? ` · ${recipe.source}` : ''}
         {recipe.source_url && <> · <a href={recipe.source_url} target="_blank" rel="noreferrer">voir l’original</a></>}
       </p>
+
+      {video && (
+        <details className="video-box" open>
+          <summary>▶ Vidéo de la recette</summary>
+          <YouTubePlayer video={video} title={recipe.title} />
+        </details>
+      )}
 
       <div className="columns">
         <section>

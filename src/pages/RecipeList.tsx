@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import CategorySelect from '../components/CategorySelect'
+import { findYouTube } from '../lib/youtube'
 import { listCategories, listRecipes } from '../lib/recipes'
 import { categoryLabel, normalize, SOURCE_LABELS, type Category, type Recipe } from '../lib/types'
 
@@ -116,6 +117,7 @@ export default function RecipeList() {
             <li key={r.id}>
               <Link to={`/recette/${r.id}`} className="tile">
                 {r.photo_url ? <img src={r.photo_url} alt="" loading="lazy" /> : <div className="noimg">🍽️</div>}
+                {findYouTube(r.source_url, r.description, r.notes) && <span className="yt-badge">▶ vidéo</span>}
                 <div className="tile-body">
                   <strong>{r.title}</strong>
                   {r.category_id && <span className="category-crumb">{categoryLabel(cats, r.category_id)}</span>}

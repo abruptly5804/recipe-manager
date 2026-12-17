@@ -390,3 +390,14 @@ select option.opt-parent { font-weight: 700; }
 .hbars li { display: grid; grid-template-columns: 8rem 1fr 2rem; align-items: center; gap: 8px; padding: 3px 0; }
 .hbar { height: 10px; background: var(--accent-soft); border-radius: 5px; overflow: hidden; }
 .hbar span { display: block; height: 100%; background: var(--accent); }
+
+/* Vidéo YouTube */
+.video-box { margin: 12px 0; }
+.video-box summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
+.yt { position: relative; width: 100%; max-width: 760px; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #000; }
+.yt.yt-shorts { max-width: 340px; aspect-ratio: 9 / 16; }
+.yt iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.cook-video { margin: 10px auto 0; width: 100%; max-width: 560px; }
+.cook-video .yt.yt-shorts { max-height: 45vh; width: auto; margin: 0 auto; }
+.tile .yt-badge { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,.65); color: #fff; border-radius: 6px; padding: 1px 6px; font-size: .75rem; }
+.tile { position: relative; }

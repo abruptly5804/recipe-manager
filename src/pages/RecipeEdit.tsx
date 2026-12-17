@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import CategorySelect from '../components/CategorySelect'
 import TagInput from '../components/TagInput'
 import { getRecipe, importFromPhoto, importFromUrl, listCategories, listRecipes, saveRecipe, uploadPhoto } from '../lib/recipes'
+import { findYouTube } from '../lib/youtube'
 import { DEFAULT_TAGS, emptyDraft, SOURCE_LABELS, type Category, type RecipeDraft, type SourceType } from '../lib/types'
 
 const lines = (s: string) => s.split('\n')
@@ -39,6 +40,14 @@ export default function RecipeEdit() {
 
   async function doImport() {
     if (!importUrl) return
+    // Vidéo YouTube : pas de recette lisible dans la page, on garde le lien (lecteur intégré sur la fiche).
+    const yt = findYouTube(importUrl)
+    if (yt) {
+      setDraft((d) => ({ ...d, source_type: 'site', source: d.source || 'YouTube', source_url: importUrl.trim(),
+        photo_url: d.photo_url || `https://i.ytimg.com/vi/${yt.id}/hqdefault.jpg` }))
+      setStatus('Lien YouTube ajouté : la vidéo s’affichera sur la fiche. Complète le titre, les ingrédients et les étapes.')
+      return
+    }
     setBusy(true)
     setStatus('Lecture de la page…')
     try {
