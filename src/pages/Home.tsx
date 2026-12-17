@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
-  addDays, DEFAULT_SETTINGS, getPlanningSettings, getRemovedLeftovers, isLeftoverSlot, listPlan, periodStart,
+  addDays, DEFAULT_SETTINGS, getPlanningSettings, getRemovedLeftovers, isLeftoverSlot, listPlan,
   SLOT_LABELS, toISODate, WEEKDAYS, type PlanItem, type PlanningSettings,
 } from '../lib/planning'
 import { listCategories, listRecipes } from '../lib/recipes'
@@ -21,8 +21,8 @@ export default function Home() {
 
   const now = new Date()
   const today = toISODate(now)
-  const start = periodStart(now, cfg.startDay)
-  const days = Array.from({ length: 7 }, (_, i) => addDays(start, i))
+  // Aujourd'hui au milieu, avec 2 jours avant et 2 jours après.
+  const days = Array.from({ length: 5 }, (_, i) => addDays(now, i - 2))
 
   useEffect(() => {
     listRecipes().then(setRecipes).catch((e) => setError(e.message))
@@ -35,7 +35,7 @@ export default function Home() {
   }, [])
 
   const from = toISODate(days[0])
-  const to = toISODate(days[6])
+  const to = toISODate(days[days.length - 1])
   useEffect(() => {
     listPlan(from, to).then(setItems).catch((e) => setError(e.message))
   }, [from, to])
@@ -85,10 +85,10 @@ export default function Home() {
 
       <section>
         <div className="section-head">
-          <h2>Les repas de la semaine</h2>
+          <h2>Les repas autour d’aujourd’hui</h2>
           <Link to="/planning" className="btn ghost small">Voir les repas →</Link>
         </div>
-        <div className="home-week">
+        <div className="home-week" style={{ ['--rows' as string]: slots.length + 1 }}>
           {days.map((d) => {
             const iso = toISODate(d)
             return (

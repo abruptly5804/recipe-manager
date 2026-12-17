@@ -24,6 +24,16 @@ export default function Stock() {
   const [portions, setPortions] = useState('2')
   const [frozenOn, setFrozenOn] = useState(toISODate(new Date()))
   const [filter, setFilter] = useState('')
+  // Catégories dépliées, mémorisées par espace (tout est replié par défaut pour éviter de longues listes).
+  const [openCats, setOpenCats] = useState<Set<string>>(new Set())
+  useEffect(() => {
+    try { setOpenCats(new Set(JSON.parse(localStorage.getItem(`reserves:ouverts:${place}`) ?? '[]'))) } catch { setOpenCats(new Set()) }
+  }, [place])
+  function saveOpen(next: Set<string>) {
+    setOpenCats(next)
+    localStorage.setItem(`reserves:ouverts:${place}`, JSON.stringify([...next]))
+  }
+  const toggleCat = (name: string) => { const n = new Set(openCats); if (n.has(name)) n.delete(name); else n.add(name); saveOpen(n) }
   const [qtyEdit, setQtyEdit] = useState<string | null>(null) // produit dont on règle la quantité
 
   useEffect(() => {
@@ -163,7 +173,14 @@ export default function Stock() {
       </form>
 
       {(items?.filter((x) => x.place === place).length ?? 0) > 8 && (
-        <input type="search" className="search" placeholder="Filtrer…" value={filter} onChange={(e) => setFilter(e.target.value)} />
+        <div className="stock-tools">
+          <input type="search" className="search" placeholder="Chercher un produit…" value={filter} onChange={(e) => setFilter(e.target.value)} />
+          {place !== 'congelateur' && (
+            <button className="btn small" onClick={() => saveOpen(openCats.size >= groups.length ? new Set() : new Set(groups.map((g) => g.name)))}>
+              {openCats.size >= groups.length ? 'Tout replier' : 'Tout déplier'}
+            </button>
+          )}
+        </div>
       )}
 
       {!items ? <p className="muted">Chargement…</p> : list.length === 0 ? (
@@ -199,9 +216,15 @@ export default function Stock() {
         </ul>
       ) : (
         groups.map((g) => (
-          <section key={g.name} className="stock-group">
-            <h2 className="stock-cat">{g.name} <span className="muted small">{g.items.length}</span></h2>
-            <ul className="stock-list">
+          <section key={g.name} className={`stock-group ${filter || openCats.has(g.name) ? 'open' : ''}`}>
+            <h2 className="stock-cat">
+              <button type="button" onClick={() => toggleCat(g.name)} aria-expanded={!!filter || openCats.has(g.name)}>
+                <span className="chev" aria-hidden="true">▸</span> {g.name}
+                <span className="muted small">{g.items.length}</span>
+                {g.items.some((x) => x.level !== 'ok') && <span className="count warn">{g.items.filter((x) => x.level !== 'ok').length} à racheter</span>}
+              </button>
+            </h2>
+            {(filter || openCats.has(g.name)) && <ul className="stock-list">
               {g.items.map((it) => (
                 <li key={it.id} className={`stock-item level-${it.level}`}>
                   <div className="stock-main"><strong>{it.label}</strong>
@@ -248,7 +271,7 @@ export default function Stock() {
                   )}
                 </li>
               ))}
-            </ul>
+            </ul>}
           </section>
         ))
       )}
