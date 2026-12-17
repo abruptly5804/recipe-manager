@@ -333,3 +333,5 @@ select option.opt-parent { font-weight: 700; }
 .stars-input button.on { color: #e0a100; }
 .wine-photo { display: flex; align-items: center; gap: 12px; }
 .wine-photo img { max-height: 140px; border-radius: 8px; }
+.wine-guess { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: var(--accent-soft); border-radius: 10px; padding: 8px 10px; font-size: .9rem; }
+.wine-guess span { flex: 1; min-width: 12rem; }

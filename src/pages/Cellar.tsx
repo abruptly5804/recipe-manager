@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import TagInput from '../components/TagInput'
 import { uploadPhoto } from '../lib/recipes'
 import { normalize } from '../lib/types'
+import { guessWine } from '../lib/wineGuide'
 import {
   COLORS, COMMON_GRAPES, deleteWine, emptyWine, listWines, PAIRINGS, READINESS, readiness, saveWine, setWineQuantity,
   type Readiness, type Wine, type WineColor, type WineDraft,
@@ -34,7 +35,16 @@ export default function Cellar() {
   async function save(e: FormEvent) {
     e.preventDefault()
     if (!editing || !editing.draft.name.trim()) return
-    const w = await run(() => saveWine(editing.draft, editing.id))
+    // Garde et accords laissés vides : on enregistre l'estimation.
+    const d = editing.draft
+    const g = guessWine(d)
+    const draft = {
+      ...d,
+      drink_from: d.drink_from ?? (d.drink_until ? null : g.drink_from),
+      drink_until: d.drink_until ?? (d.drink_from ? null : g.drink_until),
+      pairings: d.pairings.length ? d.pairings : g.pairings,
+    }
+    const w = await run(() => saveWine(draft, editing.id))
     if (w) {
       setWines((xs) => [...(xs ?? []).filter((x) => x.id !== w.id), w])
       setEditing(null)
@@ -71,6 +81,22 @@ export default function Cellar() {
       })
       .sort((a, b) => URGENCY.indexOf(readiness(a)) - URGENCY.indexOf(readiness(b)) || a.name.localeCompare(b.name, 'fr'))
   }, [wines, q, color, pairing, showEmpty])
+
+  // Vins enregistrés sans garde ni accords : on peut tous les estimer d'un coup.
+  const unguessed = (wines ?? []).filter((w) => (!w.drink_from && !w.drink_until && w.vintage) || !w.pairings.length)
+  async function guessAll() {
+    for (const w of unguessed) {
+      const g = guessWine(w)
+      const draft = {
+        ...w,
+        drink_from: w.drink_from ?? (w.drink_until ? null : g.drink_from),
+        drink_until: w.drink_until ?? (w.drink_from ? null : g.drink_until),
+        pairings: w.pairings.length ? w.pairings : g.pairings,
+      }
+      const saved = await run(() => saveWine(draft, w.id))
+      if (saved) setWines((xs) => (xs ?? []).map((x) => (x.id === saved.id ? saved : x)))
+    }
+  }
 
   const bottles = (wines ?? []).reduce((n, w) => n + w.quantity, 0)
   const urgent = (wines ?? []).filter((w) => w.quantity > 0 && ['vite', 'passe'].includes(readiness(w))).length
@@ -110,7 +136,23 @@ export default function Cellar() {
             <label>Jusqu’à<input inputMode="numeric" value={d.drink_until ?? ''} onChange={(e) => set({ drink_until: num(e.target.value) })} placeholder="2032" /></label>
             <label>Emplacement<input value={d.location ?? ''} onChange={(e) => set({ location: e.target.value })} placeholder="Casier B3" /></label>
           </div>
-          <p className="muted small">La garde figure souvent sur l’étiquette ou le site du domaine. Sinon, compte en général 2 à 5 ans pour un rouge léger, 5 à 15 ans pour un grand rouge, 1 à 3 ans pour la plupart des blancs et rosés.</p>
+          {(() => {
+            const g = guessWine(d)
+            const same = g.drink_from === d.drink_from && g.drink_until === d.drink_until && g.pairings.every((p) => d.pairings.includes(p))
+            return (
+              <div className="wine-guess">
+                <span>✨ <strong>Estimation</strong> d’après {g.basis} :{' '}
+                  {g.drink_from ? `à boire de ${g.drink_from} à ${g.drink_until}` : 'renseigne le millésime pour la garde'} · {g.pairings.join(', ')}
+                </span>
+                {!same && <button type="button" className="btn small" onClick={() => set({
+                  drink_from: g.drink_from ?? d.drink_from, drink_until: g.drink_until ?? d.drink_until,
+                  pairings: [...new Set([...d.pairings, ...g.pairings])],
+                })}>Appliquer</button>}
+              </div>
+            )
+          })()}
+          <p className="muted small">Si tu laisses la garde ou les accords vides, l’estimation est enregistrée automatiquement. Pour une info exacte, l’étiquette ou le site du domaine font foi.</p>
+          <p className="muted small" hidden>La garde figure souvent sur l’étiquette ou le site du domaine. Sinon, compte en général 2 à 5 ans pour un rouge léger, 5 à 15 ans pour un grand rouge, 1 à 3 ans pour la plupart des blancs et rosés.</p>
           <fieldset>
             <legend>Se marie avec</legend>
             <div className="chips">
@@ -161,6 +203,10 @@ export default function Cellar() {
         {urgent > 0 && <> · <span className="warn">{urgent} à boire en priorité</span></>}
       </p>
       {error && <p className="error">{error}</p>}
+      {unguessed.length > 0 && (
+        <p className="wine-guess"><span>✨ {unguessed.length} vin{unguessed.length > 1 ? 's' : ''} sans garde ou sans accords.</span>
+          <button className="btn small" onClick={guessAll}>Estimer</button></p>
+      )}
 
       <input type="search" className="search" placeholder="Rechercher : nom, domaine, région, cépage, millésime…" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="chips scroll">
