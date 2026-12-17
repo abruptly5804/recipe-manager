@@ -405,3 +405,7 @@ select option.opt-parent { font-weight: 700; }
 .stock-qty-edit { flex-basis: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 6px 0 2px; }
 .stock-qty-edit label { font-weight: 600; font-size: .85rem; } .stock-qty-edit p { grid-column: 1 / -1; margin: 0; }
 @media (max-width: 560px) { .stock-qty-edit { grid-template-columns: 1fr 1fr; } }
+.stock-group { margin-bottom: 14px; }
+.stock-cat { font-size: 1rem; margin: 14px 0 6px; }
+.stock-qty-edit label.wide { grid-column: 1 / -1; }
+.stock-add input + input { margin-top: 0; }

@@ -74,7 +74,7 @@ export default function Shopping({ embedded = false, defaultFrom, defaultTo }: P
     if (!plan) return
     const inList = new Set((items ?? []).filter((i) => !i.checked).map((i) => ingredientKey(i.label)))
     // Ce qui est en stock dans les placards n'est pas coché d'office.
-    const allPantry = (await listStock().catch(() => [])).filter((s) => s.place === 'placard')
+    const allPantry = (await listStock().catch(() => [])).filter((s) => s.place !== 'congelateur')
     // Produits suivis en quantité : on compare ce qu'il faut à ce qu'il y a.
     const counted = allPantry.filter((s) => s.quantity !== null)
     const pantry = allPantry.filter((s) => s.quantity === null && s.level === 'ok')
