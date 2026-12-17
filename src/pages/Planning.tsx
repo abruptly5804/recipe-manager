@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import MealAdder from '../components/MealAdder'
+import Shopping from './Shopping'
 import {
   addDays, addMonths, addPlanItem, daysInMonth, DEFAULT_SETTINGS, formatCard, formatMonth, formatRow, formatShort,
   getPlanningSettings, getRemovedLeftovers, isLeftoverSlot, removeLeftover, listPlan, movePlanItem, parseISODate, periodStart, removePlanItem, savePlanningSettings,
@@ -38,6 +39,10 @@ export default function Planning() {
   const [history, setHistory] = useState<PlanItem[]>([])
   const [ideas, setIdeas] = useState<{ day: string; slot: Slot; suggestion: Suggestion; keep: boolean }[] | null>(null)
   const [salt, setSalt] = useState(0)
+  // Volet « Courses » à côté du planning (mémorisé sur cet appareil).
+  const [cart, setCart] = useState(() => localStorage.getItem('planning:courses') === '1')
+  const [cartOpen, setCartOpen] = useState(true) // sur téléphone : volet déplié ou réduit à sa barre
+  useEffect(() => localStorage.setItem('planning:courses', cart ? '1' : '0'), [cart])
   const [adding, setAdding] = useState<string | null>(null) // "AAAA-MM-JJ|slot"
   const [error, setError] = useState('')
 
@@ -189,7 +194,8 @@ export default function Planning() {
     : cfg.days === 1 ? formatShort(days[0]) : `Du ${formatShort(days[0])} au ${formatShort(days[days.length - 1])}`
 
   return (
-    <main className="page planning">
+    <main className={`page planning ${cart ? 'with-cart' : ''}`}>
+      <div className="plan-main">
       <div className="week-nav">
         <button className="btn small" onClick={() => goPeriod(-1)} aria-label="Période précédente">◀</button>
         <h1>{title}</h1>
@@ -207,6 +213,7 @@ export default function Planning() {
         {!isCurrent && <button className="btn ghost small" onClick={() => setParams({})}>Aujourd’hui</button>}
         <button className="btn ghost small" onClick={() => setShowSettings(!showSettings)}>⚙️ Réglages</button>
         <button className="btn small" onClick={() => suggestMeals()} disabled={!items}>💡 Proposer des repas</button>
+        <button className={`btn small ${cart ? 'primary' : ''}`} onClick={() => { setCart(!cart); setCartOpen(true) }}>🛒 Courses</button>
       </div>
 
       {ideas && (
@@ -352,6 +359,20 @@ export default function Planning() {
             </tbody>
           </table>
         </div>
+      )}
+      </div>
+      {cart && (
+        <aside className={`cart-panel ${cartOpen ? 'open' : ''}`}>
+          <div className="cart-bar">
+            <button className="cart-toggle" onClick={() => setCartOpen(!cartOpen)} aria-label={cartOpen ? 'Réduire' : 'Déplier'}>
+              🛒 Courses <span className="cart-chevron">{cartOpen ? '▾' : '▴'}</span>
+            </button>
+            <button className="icon" onClick={() => setCart(false)} aria-label="Fermer le volet">✕</button>
+          </div>
+          <div className="cart-body">
+            <Shopping embedded defaultFrom={from < today ? today : from} defaultTo={to} />
+          </div>
+        </aside>
       )}
     </main>
   )

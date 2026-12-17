@@ -260,3 +260,33 @@ select option.opt-parent { font-weight: 700; }
 .hero-tools { position: absolute; left: 10px; right: 10px; bottom: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
   background: rgba(0,0,0,.6); color: #fff; padding: 8px 10px; border-radius: 10px; font-size: .85rem; }
 .hero-tools span { flex: 1; min-width: 10rem; }
+
+/* Planning + volet Courses */
+.cart-panel { background: var(--card); border: 1px solid var(--line); }
+.cart-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+.cart-toggle { border: 0; background: none; color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; padding: 4px 0; }
+.cart-body { padding: 0 12px 12px; overflow-y: auto; }
+.shopping.embedded h2 { margin: 10px 0 0; }
+.shopping.embedded .section-head:first-child { margin-top: 4px; }
+/* Téléphone : volet en bas, repliable */
+@media (max-width: 999px) {
+  .planning.with-cart { padding-bottom: 50vh; }
+  .cart-panel { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; border-radius: 16px 16px 0 0; box-shadow: 0 -6px 24px rgba(0,0,0,.18);
+    padding-bottom: env(safe-area-inset-bottom); }
+  .cart-panel .cart-body { display: none; }
+  .cart-panel.open .cart-body { display: block; max-height: 60vh; }
+  .cart-panel .cart-bar { border-bottom: 0; }
+  .cart-panel.open .cart-bar { border-bottom: 1px solid var(--line); }
+  .cart-panel .cart-chevron { display: inline; }
+  .planning.with-cart:not(:has(.cart-panel.open)) { padding-bottom: 80px; }
+  .cart-panel .shopping.embedded .shopping-title { display: none; }
+}
+/* Ordinateur / tablette paysage : panneau latéral */
+@media (min-width: 1000px) {
+  .planning.with-cart { max-width: 1600px; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
+  .cart-panel { position: sticky; top: 64px; border-radius: 14px; max-height: calc(100vh - 80px); display: flex; flex-direction: column; }
+  .cart-panel .cart-body { flex: 1; }
+  .cart-chevron, .cart-toggle { pointer-events: none; }
+  .cart-chevron { display: none; }
+  .plan-main { min-width: 0; }
+}

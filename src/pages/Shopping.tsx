@@ -21,13 +21,21 @@ interface Proposal {
   keep: boolean
 }
 
-export default function Shopping() {
+interface Props {
+  embedded?: boolean // affichée dans le volet du planning
+  defaultFrom?: string
+  defaultTo?: string
+}
+
+export default function Shopping({ embedded = false, defaultFrom, defaultTo }: Props = {}) {
   const [items, setItems] = useState<ShoppingItem[] | null>(null)
   const [recipes, setRecipes] = useState<Recipe[]>([])
   const [text, setText] = useState('')
   const [error, setError] = useState('')
-  const [from, setFrom] = useState(toISODate(new Date()))
-  const [to, setTo] = useState(toISODate(addDays(new Date(), 6)))
+  const [from, setFrom] = useState(defaultFrom ?? toISODate(new Date()))
+  const [to, setTo] = useState(defaultTo ?? toISODate(addDays(new Date(), 6)))
+  useEffect(() => { if (defaultFrom) setFrom(defaultFrom) }, [defaultFrom])
+  useEffect(() => { if (defaultTo) setTo(defaultTo) }, [defaultTo])
   const [proposals, setProposals] = useState<Proposal[] | null>(null)
   const [aisles, setAisles] = useState<string[]>([...AISLES])
   const [memory, setMemory] = useState<AisleMemory>({})
@@ -169,10 +177,11 @@ export default function Shopping() {
     )
   }
 
+  const Wrapper = embedded ? 'div' : 'main'
   return (
-    <main className="page narrow shopping">
+    <Wrapper className={embedded ? 'shopping embedded' : 'page narrow shopping'}>
       <div className="section-head">
-        <h1>Liste de courses</h1>
+        {embedded ? <h2>🛒 Liste de courses</h2> : <h1>Liste de courses</h1>}
         <button className="btn ghost small" onClick={() => setManage(!manage)}>🏷️ Rayons</button>
       </div>
       {manage && (
@@ -250,6 +259,6 @@ export default function Shopping() {
           )}
         </>
       )}
-    </main>
+    </Wrapper>
   )
 }
