@@ -14,11 +14,16 @@ export interface StockItem {
   level: Level
   note: string | null
   created_at: string
+  quantity: number | null // placards : quantité en stock
+  unit: string | null // '' = pièces, g, kg, ml, cl, L
+  pack_size: number | null // vendu par (dans la même unité)
 }
+
+export const STOCK_UNITS = ['', 'g', 'kg', 'ml', 'cl', 'L'] as const
 
 export const LEVEL_LABELS: Record<Level, string> = { ok: 'En stock', bas: 'Bientôt fini', vide: 'Épuisé' }
 
-const COLS = 'id, place, label, recipe_id, portions, frozen_on, level, note, created_at'
+const COLS = 'id, place, label, recipe_id, portions, frozen_on, level, note, created_at, quantity, unit, pack_size'
 
 export async function listStock(): Promise<StockItem[]> {
   const { data, error } = await supabase.from('stock_items').select(COLS).order('label')
@@ -43,11 +48,14 @@ export async function removeStock(id: string) {
 }
 
 // Un ingrédient de recette correspond-il à un produit des placards ? (« 2 c. à s. d'huile d'olive » ↔ « Huile d'olive »)
+// Singulier et pluriel confondus : « œuf » ↔ « oeufs ».
+const singular = (k: string) => k.split(' ').map((w) => (w.length > 3 ? w.replace(/[sx]$/, '') : w)).join(' ')
+
 export function findInPantry(ingredient: string, pantry: StockItem[]): StockItem | undefined {
-  const ing = ` ${ingredientKey(ingredient)} `
+  const ing = ` ${singular(ingredientKey(ingredient))} `
   return pantry
     .filter((p) => p.place === 'placard')
-    .map((p) => ({ p, k: ingredientKey(p.label) }))
+    .map((p) => ({ p, k: singular(ingredientKey(p.label)) }))
     .filter(({ k }) => k && ing.includes(` ${k} `))
     .sort((a, b) => b.k.length - a.k.length)[0]?.p
 }

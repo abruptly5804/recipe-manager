@@ -140,7 +140,7 @@ function keywordAisle(label: string): string {
 
 // Clé de regroupement : l'ingrédient sans quantité ni unité, pour repérer les doublons.
 export function ingredientKey(label: string): string {
-  return normalize(label)
+  return normalize(label.replace(/œ/gi, 'oe').replace(/æ/gi, 'ae'))
     .replace(/\(.*?\)/g, ' ')
     .replace(/^[\s\d.,/½¼¾-]+/, '')
     .replace(/^(g|kg|mg|ml|cl|dl|l|c\.?\s*a\.?\s*[cs]\.?|cuilleres?\s+a\s+(soupe|cafe)|cs|cc|pincees?|sachets?|boites?|tranches?|gousses?|brins?|bottes?|verres?|tasses?|pots?)\b\.?\s*/, '')
@@ -159,12 +159,12 @@ export async function listShopping(): Promise<ShoppingItem[]> {
 }
 
 export async function addShopping(
-  items: { label: string; recipe_id?: string | null; plan_day?: string | null }[],
+  items: { label: string; recipe_id?: string | null; plan_day?: string | null; quantity?: number | null; unit?: string | null; note?: string | null }[],
   memory: AisleMemory = {},
   aisles: string[] = [...AISLES],
 ): Promise<ShoppingItem[]> {
   if (!items.length) return []
-  const rows = items.map((i) => ({ label: i.label.trim(), aisle: guessAisle(i.label, memory, aisles), recipe_id: i.recipe_id ?? null, plan_day: i.plan_day ?? null }))
+  const rows = items.map((i) => ({ label: i.label.trim(), aisle: guessAisle(i.label, memory, aisles), recipe_id: i.recipe_id ?? null, plan_day: i.plan_day ?? null, quantity: i.quantity ?? null, unit: i.unit ?? null, note: i.note ?? null }))
   const { data, error } = await supabase.from('shopping_items').insert(rows).select(COLS)
   if (error) throw error
   return data as ShoppingItem[]

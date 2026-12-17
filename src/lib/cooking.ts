@@ -74,3 +74,26 @@ export function formatTimer(sec: number): string {
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}` : `${m}:${String(r).padStart(2, '0')}`
 }
+
+// Quantité en tête d'une ligne d'ingrédient, ramenée à une unité de base (g, ml ou pièces).
+// « 5 œufs » → 5 pièces ; « 200 g de farine » → 200 g ; « 1/2 l de lait » → 500 ml. null si rien de lisible.
+export function parseQuantity(line: string): { n: number; base: '' | 'g' | 'ml' } | null {
+  const m = new RegExp(`^\\s*${NUM}(\\s?)(${UNITS})?(?=[\\s.,)]|$)`, 'i').exec(line)
+  if (!m) return null
+  const n = toNumber(m[1])
+  if (!isFinite(n)) return null
+  return toBase(n, m[3] ?? '')
+}
+
+export function toBase(n: number, unit: string): { n: number; base: '' | 'g' | 'ml' } | null {
+  const u = unit.toLowerCase().replace(/\.$/, '')
+  if (!u || u === 'pièce' || u === 'pièces') return { n, base: '' }
+  if (u === 'g' || u === 'gr') return { n, base: 'g' }
+  if (u === 'kg') return { n: n * 1000, base: 'g' }
+  if (u === 'mg') return { n: n / 1000, base: 'g' }
+  if (u === 'ml') return { n, base: 'ml' }
+  if (u === 'cl') return { n: n * 10, base: 'ml' }
+  if (u === 'dl') return { n: n * 100, base: 'ml' }
+  if (u === 'l') return { n: n * 1000, base: 'ml' }
+  return null // cuillères, sachets… : pas comparable au stock
+}

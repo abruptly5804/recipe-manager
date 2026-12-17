@@ -401,3 +401,7 @@ select option.opt-parent { font-weight: 700; }
 .cook-video .yt.yt-shorts { max-height: 45vh; width: auto; margin: 0 auto; }
 .tile .yt-badge { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,.65); color: #fff; border-radius: 6px; padding: 1px 6px; font-size: .75rem; }
 .tile { position: relative; }
+.shop-calc { color: var(--accent); }
+.stock-qty-edit { flex-basis: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 6px 0 2px; }
+.stock-qty-edit label { font-weight: 600; font-size: .85rem; } .stock-qty-edit p { grid-column: 1 / -1; margin: 0; }
+@media (max-width: 560px) { .stock-qty-edit { grid-template-columns: 1fr 1fr; } }

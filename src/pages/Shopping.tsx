@@ -9,7 +9,8 @@ import {
   addShopping, aisleEmoji, AISLES, formatQuantity, getAisleEmojis, getAisleMemory, getAisles, ingredientKey, listShopping, OTHER, rememberAisle, removeShopping,
   updateShopping, type AisleEmojis, type AisleMemory, type ShoppingItem,
 } from '../lib/shopping'
-import { findInPantry, listStock } from '../lib/stock'
+import { parseQuantity, toBase } from '../lib/cooking'
+import { findInPantry, listStock, type StockItem } from '../lib/stock'
 import type { Recipe } from '../lib/types'
 
 interface Proposal {
@@ -20,6 +21,9 @@ interface Proposal {
   recipeTitle: string
   already: boolean // déjà présent (non coché) dans la liste
   pantry: string | null // produit des placards correspondant (en stock)
+  quantity?: number | null
+  unit?: string | null
+  note?: string | null
   keep: boolean
 }
 
@@ -70,7 +74,11 @@ export default function Shopping({ embedded = false, defaultFrom, defaultTo }: P
     if (!plan) return
     const inList = new Set((items ?? []).filter((i) => !i.checked).map((i) => ingredientKey(i.label)))
     // Ce qui est en stock dans les placards n'est pas coché d'office.
-    const pantry = (await listStock().catch(() => [])).filter((s) => s.place === 'placard' && s.level === 'ok')
+    const allPantry = (await listStock().catch(() => [])).filter((s) => s.place === 'placard')
+    // Produits suivis en quantité : on compare ce qu'il faut à ce qu'il y a.
+    const counted = allPantry.filter((s) => s.quantity !== null)
+    const pantry = allPantry.filter((s) => s.quantity === null && s.level === 'ok')
+    const needs = new Map<string, { item: StockItem; need: number; base: '' | 'g' | 'ml'; ok: boolean; from: string[] }>()
     const list: Proposal[] = []
     for (const p of plan) {
       const r = p.recipe_id ? byId.get(p.recipe_id) : null
@@ -79,16 +87,52 @@ export default function Shopping({ embedded = false, defaultFrom, defaultTo }: P
         if (!ing.trim()) continue
         const key = ingredientKey(ing)
         const already = inList.has(key)
+        const tracked = findInPantry(ing, counted)
+        if (tracked) {
+          const q = parseQuantity(ing)
+          const stockBase = toBase(Number(tracked.quantity), tracked.unit ?? '')
+          const n = needs.get(tracked.id) ?? { item: tracked, need: 0, base: stockBase?.base ?? '', ok: !!stockBase, from: [] }
+          if (q && stockBase && q.base === stockBase.base) n.need += q.n
+          else n.ok = false // quantité illisible ou unités différentes : on laisse l'ingrédient tel quel
+          if (!n.from.includes(r.title)) n.from.push(r.title)
+          needs.set(tracked.id, n)
+          list.push({ key, label: ing.trim(), recipe_id: r.id, plan_day: p.day, recipeTitle: r.title, already, pantry: tracked.label, keep: false })
+          continue
+        }
         const stocked = findInPantry(ing, pantry)
         list.push({ key, label: ing.trim(), recipe_id: r.id, plan_day: p.day, recipeTitle: r.title, already, pantry: stocked?.label ?? null, keep: !already && !stocked })
       }
+    }
+    // Pour chaque produit suivi : manque = besoin − stock, arrondi au conditionnement.
+    for (const { item, need, base, ok, from } of needs.values()) {
+      const stock = toBase(Number(item.quantity), item.unit ?? '')
+      if (!ok || !stock) {
+        list.filter((x) => x.pantry === item.label).forEach((x) => (x.keep = !x.already))
+        continue
+      }
+      const missing = need - stock.n
+      const unitLabel = base === '' ? '' : base
+      const fmt = (v: number) => `${Math.round(v * 10) / 10}${unitLabel ? ' ' + unitLabel : ''}`
+      if (missing <= 0) {
+        list.filter((x) => x.pantry === item.label).forEach((x) => (x.pantry = `${item.label} : ${fmt(stock.n)} en stock, il en faut ${fmt(need)}`))
+        continue
+      }
+      const packBase = item.pack_size ? toBase(Number(item.pack_size), item.unit ?? '')?.n ?? null : null
+      const buy = packBase ? Math.ceil(missing / packBase) * packBase : missing
+      list.filter((x) => x.pantry === item.label).forEach((x) => (x.pantry = `${item.label} : voir la ligne ajoutée`))
+      list.unshift({
+        key: ingredientKey(item.label), label: item.label, recipe_id: '', plan_day: '', recipeTitle: from.join(', '),
+        already: false, pantry: null, keep: true,
+        quantity: buy, unit: unitLabel || null,
+        note: `Il en faut ${fmt(need)}, ${fmt(stock.n)} en stock${packBase ? `, vendu par ${fmt(packBase)}` : ''}`,
+      })
     }
     setProposals(list)
   }
 
   async function confirmProposals() {
     const chosen = (proposals ?? []).filter((p) => p.keep)
-    const added = await run(() => addShopping(chosen.map(({ label, recipe_id, plan_day }) => ({ label, recipe_id, plan_day })), memory, aisles))
+    const added = await run(() => addShopping(chosen.map(({ label, recipe_id, plan_day, quantity, unit, note }) => ({ label, recipe_id: recipe_id || null, plan_day: plan_day || null, quantity, unit, note })), memory, aisles))
     if (added) {
       setItems((xs) => [...(xs ?? []), ...added])
       setProposals(null)
@@ -227,8 +271,9 @@ export default function Shopping({ embedded = false, defaultFrom, defaultTo }: P
                 <li key={i}>
                   <label className="check">
                     <input type="checkbox" checked={p.keep} onChange={(e) => setProposals((ps) => ps!.map((x, j) => (j === i ? { ...x, keep: e.target.checked } : x)))} />
-                    <span>{p.label}</span>
-                    <span className="muted small"> · {p.recipeTitle}{p.already ? ' · déjà dans la liste' : ''}{p.pantry ? ' · 🫙 au placard' : ''}</span>
+                    <span>{p.quantity ? <strong>{String(p.quantity).replace('.', ',')}{p.unit ? ` ${p.unit}` : ' ×'} </strong> : null}{p.label}</span>
+                    {p.note && <span className="small shop-calc"> · {p.note}</span>}
+                    <span className="muted small"> · {p.recipeTitle}{p.already ? ' · déjà dans la liste' : ''}{p.pantry ? ` · 🫙 ${p.pantry.includes(':') ? p.pantry : 'au placard'}` : ''}</span>
                   </label>
                 </li>
               ))}

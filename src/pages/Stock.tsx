@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { toISODate } from '../lib/planning'
 import { listRecipes } from '../lib/recipes'
 import { addShopping, getAisleMemory, getAisles, listShopping, ingredientKey } from '../lib/shopping'
-import { addStock, LEVEL_LABELS, listStock, monthsSince, removeStock, updateStock, type Level, type Place, type StockItem } from '../lib/stock'
+import { addStock, LEVEL_LABELS, STOCK_UNITS, listStock, monthsSince, removeStock, updateStock, type Level, type Place, type StockItem } from '../lib/stock'
 import { normalize, type Recipe } from '../lib/types'
 
 const LEVELS: Level[] = ['ok', 'bas', 'vide']
@@ -20,6 +20,7 @@ export default function Stock() {
   const [portions, setPortions] = useState('2')
   const [frozenOn, setFrozenOn] = useState(toISODate(new Date()))
   const [filter, setFilter] = useState('')
+  const [qtyEdit, setQtyEdit] = useState<string | null>(null) // produit dont on règle la quantité
 
   useEffect(() => {
     listStock().then(setItems).catch((e) => setError(e.message))
@@ -84,6 +85,14 @@ export default function Stock() {
     // Bientôt fini ou épuisé : on propose de l'ajouter aux courses s'il n'y est pas déjà.
     if (level !== 'ok' && !inCart.has(ingredientKey(it.label)) && confirm(`Ajouter « ${it.label} » à la liste de courses ?`)) await toCart(it)
   }
+
+  // Quantité suivie : 0 = épuisé, sinon en stock.
+  async function setQuantity(it: StockItem, q: number | null) {
+    const quantity = q === null ? null : Math.max(0, Math.round(q * 100) / 100)
+    await patch(it, { quantity, level: quantity === null ? it.level : quantity === 0 ? 'vide' : 'ok' })
+  }
+  const unitText = (it: StockItem) => (it.unit ? ` ${it.unit}` : '')
+  const step = (it: StockItem) => (['g', 'ml'].includes(it.unit ?? '') ? 50 : it.unit === 'cl' ? 10 : it.unit === 'kg' || it.unit === 'L' ? 0.5 : 1)
 
   const list = (items ?? [])
     .filter((x) => x.place === place)
@@ -157,15 +166,43 @@ export default function Stock() {
           {[...list].sort((a, b) => LEVELS.indexOf(b.level) - LEVELS.indexOf(a.level) || a.label.localeCompare(b.label, 'fr')).map((it) => (
             <li key={it.id} className={`stock-item level-${it.level}`}>
               <div className="stock-main"><strong>{it.label}</strong>
+                {it.quantity !== null && it.pack_size && <span className="small muted">vendu par {String(it.pack_size).replace('.', ',')}{unitText(it)}</span>}
                 {inCart.has(ingredientKey(it.label)) && <span className="small muted">🛒 dans la liste</span>}
               </div>
-              <div className="segmented tiny" role="group" aria-label="Niveau">
-                {LEVELS.map((l) => (
-                  <button key={l} className={it.level === l ? `on l-${l}` : ''} onClick={() => setLevel(it, l)}>{LEVEL_LABELS[l]}</button>
-                ))}
-              </div>
+              {it.quantity !== null ? (
+                <span className="portions" title="Quantité en stock">
+                  <button className="icon" onClick={() => setQuantity(it, Number(it.quantity) - step(it))} aria-label="Moins">−</button>
+                  <strong>{String(it.quantity).replace('.', ',')}{unitText(it)}</strong>
+                  <button className="icon" onClick={() => setQuantity(it, Number(it.quantity) + step(it))} aria-label="Plus">+</button>
+                </span>
+              ) : (
+                <div className="segmented tiny" role="group" aria-label="Niveau">
+                  {LEVELS.map((l) => (
+                    <button key={l} className={it.level === l ? `on l-${l}` : ''} onClick={() => setLevel(it, l)}>{LEVEL_LABELS[l]}</button>
+                  ))}
+                </div>
+              )}
+              <button className="icon" onClick={() => setQtyEdit(qtyEdit === it.id ? null : it.id)} title="Quantité et conditionnement" aria-label="Quantité et conditionnement">✎</button>
               {!inCart.has(ingredientKey(it.label)) && <button className="icon" onClick={() => toCart(it)} title="Ajouter aux courses" aria-label="Ajouter aux courses">🛒</button>}
               <button className="icon" onClick={() => remove(it)} aria-label="Retirer">✕</button>
+              {qtyEdit === it.id && (
+                <div className="stock-qty-edit">
+                  <label>En stock
+                    <input inputMode="decimal" defaultValue={it.quantity ?? ''} placeholder="vide = suivi par niveau"
+                      onBlur={(e) => setQuantity(it, e.target.value.trim() ? Number(e.target.value.replace(',', '.')) : null)} />
+                  </label>
+                  <label>Unité
+                    <select value={it.unit ?? ''} onChange={(e) => patch(it, { unit: e.target.value || null })}>
+                      {STOCK_UNITS.map((u) => <option key={u} value={u}>{u || 'pièce(s)'}</option>)}
+                    </select>
+                  </label>
+                  <label>Vendu par
+                    <input inputMode="decimal" defaultValue={it.pack_size ?? ''} placeholder="ex. 6"
+                      onBlur={(e) => patch(it, { pack_size: e.target.value.trim() ? Number(e.target.value.replace(',', '.')) || null : null })} />
+                  </label>
+                  <p className="muted small">Avec une quantité, la liste de courses calcule ce qui manque pour les recettes du planning, arrondi au conditionnement (ex. il en faut 5, 3 en stock, vendu par 6 → 6 à acheter).</p>
+                </div>
+              )}
             </li>
           ))}
         </ul>
