@@ -88,7 +88,8 @@ legend { font-weight: 600; }
 .cat-tree > li { padding: 8px 0; border-bottom: 1px solid var(--line); }
 .cat-tree ul { margin: 4px 0 0 18px; }
 .cat-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.cat-row > :first-child { flex: 1; }
+.cat-row > :nth-child(2) { flex: 1; text-align: left; }
+.cat-row .order-btns { display: inline-flex; gap: 2px; }
 .filters { display: flex; gap: 8px; margin: 10px 0; }
 .filters select { margin: 0; }
 .category-crumb { display: inline-block; font-size: .85rem; font-weight: 600; color: var(--accent); text-decoration: none; }
