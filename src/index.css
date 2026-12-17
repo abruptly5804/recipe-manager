@@ -409,3 +409,8 @@ select option.opt-parent { font-weight: 700; }
 .stock-cat { font-size: 1rem; margin: 14px 0 6px; }
 .stock-qty-edit label.wide { grid-column: 1 / -1; }
 .stock-add input + input { margin-top: 0; }
+.cook-prep ul { list-style: none; padding-left: 0; }
+.cook-prep li label { display: flex; gap: 12px; align-items: baseline; cursor: pointer; font-weight: normal; }
+.cook-prep li input { width: 1.3rem; height: 1.3rem; flex: none; }
+.cook-prep li.done { color: var(--muted); text-decoration: line-through; }
+.cook-dots span.prep { border-radius: 3px; }
