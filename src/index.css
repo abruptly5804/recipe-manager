@@ -309,3 +309,27 @@ select option.opt-parent { font-weight: 700; }
 .segmented.tiny .on.l-vide { background: var(--danger); border-color: var(--danger); }
 .stock-item.level-vide .stock-main strong { color: var(--muted); text-decoration: line-through; }
 .adder-list .as-frozen { color: var(--ink); }
+
+/* Cave à vin */
+.cellar .warn { color: var(--danger); font-weight: 600; }
+.cellar .filters { margin: 8px 0; gap: 12px; }
+.cellar .filters select { max-width: 280px; margin: 0; }
+.wine-list { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.wine { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-left: 5px solid var(--line); }
+.wine.c-rouge { border-left-color: #8e1b2e; } .wine.c-blanc { border-left-color: #e3c86a; } .wine.c-rose { border-left-color: #ec8fa3; }
+.wine.c-effervescent { border-left-color: #c9b46b; } .wine.c-liquoreux { border-left-color: #d49a2a; }
+.wine.empty { opacity: .5; }
+.wine-thumb { width: 56px; height: 76px; object-fit: cover; border-radius: 8px; flex: none; }
+.wine-thumb.noimg { display: grid; place-items: center; font-size: 1.8rem; background: var(--accent-soft); aspect-ratio: auto; }
+.wine-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; cursor: pointer; }
+.wine-body .chips { margin: 4px 0 0; }
+.wine-qty { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.wine-qty strong { font-size: 1.2rem; }
+.ready { font-weight: 600; }
+.ready.r-apoint { color: #2e8b57; } .ready.r-vite { color: #d98a00; } .ready.r-passe { color: var(--danger); } .ready.r-jeune { color: #4a7bd0; }
+.ready.r-inconnu { color: var(--muted); font-weight: normal; }
+.stars-input { display: flex; gap: 2px; }
+.stars-input button { border: 0; background: none; font-size: 1.5rem; color: var(--line); cursor: pointer; padding: 0 2px; }
+.stars-input button.on { color: #e0a100; }
+.wine-photo { display: flex; align-items: center; gap: 12px; }
+.wine-photo img { max-height: 140px; border-radius: 8px; }

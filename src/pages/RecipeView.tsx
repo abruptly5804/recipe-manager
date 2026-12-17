@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import AddToPlan from '../components/AddToPlan'
 import HeroPhoto from '../components/HeroPhoto'
+import { COLORS, listWines, readiness, READINESS, winesFor, type Wine } from '../lib/wine'
 import { deleteRecipe, getRecipe, listCategories, listRecipes } from '../lib/recipes'
 import { categoryLabel, formatMinutes, normalize, SOURCE_LABELS, type Category, type Recipe } from '../lib/types'
 
@@ -13,6 +14,7 @@ export default function RecipeView() {
   const [done, setDone] = useState<Set<number>>(new Set())
   const [cats, setCats] = useState<Category[]>([])
   const [all, setAll] = useState<Recipe[]>([])
+  const [wines, setWines] = useState<Wine[]>([])
 
   useEffect(() => {
     if (id) getRecipe(id).then(setRecipe).catch((e) => setError(e.message))
@@ -22,6 +24,7 @@ export default function RecipeView() {
   useEffect(() => {
     listCategories().then(setCats).catch(() => {})
     listRecipes().then(setAll).catch(() => {})
+    listWines().then(setWines).catch(() => {})
   }, [])
 
   async function remove() {
@@ -116,6 +119,20 @@ export default function RecipeView() {
               <ul>{rs.map((r) => <li key={r.id}><Link to={`/recette/${r.id}`}>{r.title}</Link></li>)}</ul>
             </div>
           ))}
+        </section>
+      )}
+
+      {winesFor(recipe, cats, wines).length > 0 && (
+        <section className="related wine-pairing">
+          <h2>🍷 Dans ta cave, avec ce plat</h2>
+          <ul>
+            {winesFor(recipe, cats, wines).map(({ wine: w, match }) => (
+              <li key={w.id}>
+                <Link to="/cave">{COLORS[w.color].emoji} {w.name}{w.vintage ? ` ${w.vintage}` : ''}</Link>
+                <span className="muted small"> · {match.join(', ')} · {READINESS[readiness(w)].toLowerCase()} · {w.quantity} bout.</span>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 
