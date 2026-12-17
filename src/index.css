@@ -196,6 +196,7 @@ a.home-meal:hover span { color: var(--accent); }
 .home-meal.note { color: var(--muted); }
 .home-meal.empty { color: var(--line); }
 .featured { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+@media (min-width: 700px) { .featured { grid-template-columns: 2fr 1fr; } .feat.big { grid-column: 1; } }
 .feat { position: relative; display: block; border-radius: 16px; overflow: hidden; color: #fff; text-decoration: none; background: var(--accent-soft); min-height: 160px; }
 .feat img, .feat .noimg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; aspect-ratio: auto; }
 .feat-body { position: absolute; left: 0; right: 0; bottom: 0; padding: 28px 12px 10px; display: flex; flex-direction: column;

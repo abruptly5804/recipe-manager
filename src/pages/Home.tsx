@@ -55,7 +55,7 @@ export default function Home() {
     const planned = new Set(items.map((x) => x.recipe_id).filter(Boolean))
     return rankRecipes(recipes, cats, [...recent, ...items], today)
       .filter((s) => !planned.has(s.recipe.id))
-      .slice(0, 5)
+      .slice(0, 3) // un grand encart et deux petits
       .map((s) => s.recipe)
   }, [recipes, cats, recent, items, today])
 
