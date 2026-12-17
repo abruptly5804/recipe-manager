@@ -5,12 +5,14 @@ import { listRecipes } from '../lib/recipes'
 import { addShopping, getAisleMemory, getAisles, listShopping, ingredientKey } from '../lib/shopping'
 import { addStock, CATEGORIES, OTHER_CATEGORY, categoryOf, LEVEL_LABELS, STOCK_UNITS, listStock, monthsSince, removeStock, updateStock, type Level, type Place, type StockItem } from '../lib/stock'
 import { normalize, type Recipe } from '../lib/types'
+import Cellar from './Cellar'
 
 const LEVELS: Level[] = ['ok', 'bas', 'vide']
 
 export default function Stock() {
   const [params, setParams] = useSearchParams()
   const lieu = params.get('lieu')
+  const cave = lieu === 'cave'
   const place: Place = lieu === 'placard' || lieu === 'apero' ? lieu : 'congelateur'
   const [items, setItems] = useState<StockItem[] | null>(null)
   const [recipes, setRecipes] = useState<Recipe[]>([])
@@ -114,14 +116,27 @@ export default function Stock() {
     .map((name) => ({ name, items: list.filter((x) => categoryOf(x) === name).sort((a, b) => LEVELS.indexOf(b.level) - LEVELS.indexOf(a.level) || a.label.localeCompare(b.label, 'fr')) }))
     .filter((g) => g.items.length > 0)
 
+  const tabs = (
+    <div className="segmented" role="tablist">
+      <button className={!cave && place === 'congelateur' ? 'on' : ''} onClick={() => setParams({})}>🧊 Congélateur <span className="count">{freezer.reduce((n, x) => n + (x.portions ?? 1), 0)}</span></button>
+      <button className={!cave && place === 'placard' ? 'on' : ''} onClick={() => setParams({ lieu: 'placard' })}>🫙 Placards {toBuy > 0 && <span className="count warn">{toBuy}</span>}</button>
+      <button className={!cave && place === 'apero' ? 'on' : ''} onClick={() => setParams({ lieu: 'apero' })}>🍸 Apéro {aperoToBuy > 0 && <span className="count warn">{aperoToBuy}</span>}</button>
+      <button className={cave ? 'on' : ''} onClick={() => setParams({ lieu: 'cave' })}>🍷 Cave</button>
+    </div>
+  )
+
+  if (cave) return (
+    <main className="page stock">
+      <h1>Réserves</h1>
+      {tabs}
+      <Cellar embedded />
+    </main>
+  )
+
   return (
     <main className="page narrow stock">
       <h1>Réserves</h1>
-      <div className="segmented" role="tablist">
-        <button className={place === 'congelateur' ? 'on' : ''} onClick={() => setParams({})}>🧊 Congélateur <span className="count">{freezer.reduce((n, x) => n + (x.portions ?? 1), 0)}</span></button>
-        <button className={place === 'placard' ? 'on' : ''} onClick={() => setParams({ lieu: 'placard' })}>🫙 Placards {toBuy > 0 && <span className="count warn">{toBuy}</span>}</button>
-        <button className={place === 'apero' ? 'on' : ''} onClick={() => setParams({ lieu: 'apero' })}>🍸 Apéro {aperoToBuy > 0 && <span className="count warn">{aperoToBuy}</span>}</button>
-      </div>
+      {tabs}
       {error && <p className="error">{error}</p>}
       {info && <p className="status" onClick={() => setInfo('')}>{info}</p>}
 
@@ -155,7 +170,7 @@ export default function Stock() {
         <p className="muted">{place === 'congelateur'
           ? 'Le congélateur est vide. Ajoute ici tes plats de restes congelés : ils seront proposés dans le planning.'
           : place === 'apero'
-            ? 'Range ici ce qu’il faut pour l’apéro : sirops, sodas, bières, alcools, grignotage… (les vins sont dans l’onglet Cave).'
+            ? 'Range ici ce qu’il faut pour l’apéro : sirops, sodas, bières, alcools, grignotage… (les vins sont dans l’onglet 🍷 Cave).'
             : 'Ajoute les ingrédients que tu as toujours (huiles, épices, sel, poivre…) : ils ne seront plus proposés dans la liste de courses.'}</p>
       ) : place === 'congelateur' ? (
         <ul className="stock-list">

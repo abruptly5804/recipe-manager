@@ -158,7 +158,7 @@ export default function RecipeView() {
           <ul>
             {winesFor(recipe, cats, wines).map(({ wine: w, match }) => (
               <li key={w.id}>
-                <Link to="/cave">{COLORS[w.color].emoji} {w.name}{w.vintage ? ` ${w.vintage}` : ''}</Link>
+                <Link to="/reserves?lieu=cave">{COLORS[w.color].emoji} {w.name}{w.vintage ? ` ${w.vintage}` : ''}</Link>
                 <span className="muted small"> · {match.join(', ')} · {READINESS[readiness(w)].toLowerCase()} · {w.quantity} bout.</span>
               </li>
             ))}

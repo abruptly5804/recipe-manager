@@ -10,7 +10,9 @@ import {
 
 const URGENCY: Readiness[] = ['passe', 'vite', 'apoint', 'inconnu', 'jeune']
 
-export default function Cellar() {
+// embedded : affichée comme onglet « Cave » des Réserves.
+export default function Cellar({ embedded = false }: { embedded?: boolean } = {}) {
+  const Wrapper = embedded ? 'div' : 'main'
   const [wines, setWines] = useState<Wine[] | null>(null)
   const [error, setError] = useState('')
   const [editing, setEditing] = useState<{ id?: string; draft: WineDraft } | null>(null)
@@ -106,7 +108,7 @@ export default function Cellar() {
     const set = (p: Partial<WineDraft>) => setEditing({ ...editing, draft: { ...d, ...p } })
     const num = (v: string) => (v.trim() ? Number(v.replace(',', '.')) : null)
     return (
-      <main className="page narrow cellar">
+      <Wrapper className={embedded ? 'cellar embedded' : 'page narrow cellar'}>
         <h1>{editing.id ? 'Modifier le vin' : 'Ajouter un vin'}</h1>
         {error && <p className="error">{error}</p>}
         <form className="stack" onSubmit={save}>
@@ -188,14 +190,14 @@ export default function Cellar() {
             {editing.id && <button type="button" className="btn danger" onClick={() => remove(wines!.find((w) => w.id === editing.id)!)}>Supprimer</button>}
           </div>
         </form>
-      </main>
+      </Wrapper>
     )
   }
 
   return (
-    <main className="page cellar">
+    <Wrapper className={embedded ? 'cellar embedded' : 'page cellar'}>
       <div className="section-head">
-        <h1>Cave à vin</h1>
+        {embedded ? <h2>🍷 Cave à vin</h2> : <h1>Cave à vin</h1>}
         <button className="btn primary small" onClick={() => setEditing({ draft: { ...emptyWine } })}>+ Vin</button>
       </div>
       <p className="muted small">
@@ -256,6 +258,6 @@ export default function Cellar() {
           })}
         </ul>
       )}
-    </main>
+    </Wrapper>
   )
 }

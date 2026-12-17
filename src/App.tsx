@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { BrowserRouter, Link, NavLink, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Link, Navigate, NavLink, Route, Routes } from 'react-router-dom'
 import { isConfigured, supabase } from './lib/supabase'
 import Login from './pages/Login'
 import Home from './pages/Home'
@@ -11,7 +11,6 @@ import Categories from './pages/Categories'
 import Planning from './pages/Planning'
 import Shopping from './pages/Shopping'
 import Stock from './pages/Stock'
-import Cellar from './pages/Cellar'
 import Stats from './pages/Stats'
 
 export default function App() {
@@ -44,7 +43,6 @@ export default function App() {
           <NavLink to="/planning" className="btn ghost small">Planning</NavLink>
           <NavLink to="/courses" className="btn ghost small">Courses</NavLink>
           <NavLink to="/reserves" className="btn ghost small">Réserves</NavLink>
-          <NavLink to="/cave" className="btn ghost small">Cave</NavLink>
           <NavLink to="/stats" className="btn ghost small" title="Statistiques">📊</NavLink>
           <NavLink to="/categories" className="btn ghost small">Catégories</NavLink>
           <Link to="/nouvelle" className="btn primary small">+ Recette</Link>
@@ -61,7 +59,7 @@ export default function App() {
         <Route path="/planning" element={<Planning />} />
         <Route path="/courses" element={<Shopping />} />
         <Route path="/reserves" element={<Stock />} />
-        <Route path="/cave" element={<Cellar />} />
+        <Route path="/cave" element={<Navigate to="/reserves?lieu=cave" replace />} />
         <Route path="/stats" element={<Stats />} />
       </Routes>
     </BrowserRouter>
