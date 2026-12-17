@@ -6,6 +6,7 @@ import {
 } from '../lib/planning'
 import { listCategories, listRecipes } from '../lib/recipes'
 import { rankRecipes } from '../lib/suggest'
+import { aisleEmoji, getAisleEmojis, getAisles, listShopping, OTHER, updateShopping, type AisleEmojis, type ShoppingItem } from '../lib/shopping'
 import { categoryLabel, type Category, type Recipe } from '../lib/types'
 
 export default function Home() {
@@ -17,6 +18,9 @@ export default function Home() {
   const [recent, setRecent] = useState<PlanItem[]>([])
   const [removedLeftovers, setRemovedLeftovers] = useState<string[]>([])
   const [query, setQuery] = useState('')
+  const [shop, setShop] = useState<ShoppingItem[] | null>(null)
+  const [aisles, setAisles] = useState<string[]>([])
+  const [emojis, setEmojis] = useState<AisleEmojis>({})
   const [error, setError] = useState('')
 
   const now = new Date()
@@ -29,6 +33,9 @@ export default function Home() {
     listCategories().then(setCats).catch(() => {})
     getRemovedLeftovers().then(setRemovedLeftovers).catch(() => {})
     getPlanningSettings().then(setCfg).catch(() => {})
+    listShopping().then(setShop).catch(() => setShop([]))
+    getAisles().then(setAisles).catch(() => {})
+    getAisleEmojis().then(setEmojis).catch(() => {})
     // Les 3 dernières semaines : pour ne pas remettre en avant un plat mangé récemment.
     listPlan(toISODate(addDays(now, -60)), toISODate(addDays(now, -1))).then(setRecent).catch(() => {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -56,6 +63,20 @@ export default function Home() {
     () => [...(recipes ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 4),
     [recipes],
   )
+
+  // Liste de courses : articles à acheter, rangés par rayon ; on en montre une dizaine.
+  const toBuy = (shop ?? []).filter((x) => !x.checked)
+  const aisleOf = (x: ShoppingItem) => (x.aisle && aisles.includes(x.aisle) ? x.aisle : OTHER)
+  const shopGroups: { aisle: string; items: ShoppingItem[] }[] = []
+  let shown = 0
+  for (const a of aisles.length ? aisles : [OTHER]) {
+    const its = toBuy.filter((x) => aisleOf(x) === a).slice(0, Math.max(0, 10 - shown))
+    if (its.length) { shopGroups.push({ aisle: a, items: its }); shown += its.length }
+  }
+  async function check(it: ShoppingItem) {
+    setShop((xs) => (xs ?? []).map((x) => (x.id === it.id ? { ...x, checked: true } : x)))
+    await updateShopping(it.id, { checked: true }).catch((e) => setError(e.message))
+  }
 
   const slots = cfg.slots
   const hour = now.getHours()
@@ -123,28 +144,56 @@ export default function Home() {
         </div>
       </section>
 
-      {featured.length > 0 && (
-        <section>
+      <div className="home-split">
+        {featured.length > 0 && (
+          <section>
+            <div className="section-head">
+              <h2>À l’honneur</h2>
+              <span className="muted small">Une sélection qui change chaque jour</span>
+            </div>
+            <div className="featured">
+              {featured.map((r, i) => (
+                <Link key={r.id} to={`/recette/${r.id}`} className={`feat ${i === 0 ? 'big' : ''}`}>
+                  {r.photo_url ? <img src={r.photo_url} alt="" loading="lazy" /> : <div className="noimg">🍽️</div>}
+                  <div className="feat-body">
+                    <strong>{r.title}</strong>
+                    <span className="small">
+                      {r.category_id ? categoryLabel(cats, r.category_id) : ''}
+                      {r.rating ? ` · ${'★'.repeat(r.rating)}` : ''}
+                    </span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+        <section className="home-shop">
           <div className="section-head">
-            <h2>À l’honneur</h2>
-            <span className="muted small">Une sélection qui change chaque jour</span>
+            <h2>Courses</h2>
+            <Link to="/courses" className="btn ghost small">Voir la liste →</Link>
           </div>
-          <div className="featured">
-            {featured.map((r, i) => (
-              <Link key={r.id} to={`/recette/${r.id}`} className={`feat ${i === 0 ? 'big' : ''}`}>
-                {r.photo_url ? <img src={r.photo_url} alt="" loading="lazy" /> : <div className="noimg">🍽️</div>}
-                <div className="feat-body">
-                  <strong>{r.title}</strong>
-                  <span className="small">
-                    {r.category_id ? categoryLabel(cats, r.category_id) : ''}
-                    {r.rating ? ` · ${'★'.repeat(r.rating)}` : ''}
-                  </span>
-                </div>
-              </Link>
-            ))}
+          <div className="card">
+            {!shop ? <p className="muted small">Chargement…</p> : toBuy.length === 0 ? (
+              <p className="muted small">La liste est vide. <Link to="/courses">Ajouter les ingrédients des repas prévus</Link></p>
+            ) : (
+              <>
+                {shopGroups.map((g) => (
+                  <div key={g.aisle} className="home-shop-group">
+                    <span className="home-shop-aisle">{aisleEmoji(g.aisle, emojis)} {g.aisle}</span>
+                    {g.items.map((it) => (
+                      <label key={it.id} className="home-shop-item">
+                        <input type="checkbox" checked={false} onChange={() => check(it)} />
+                        <span>{it.quantity ? <strong>{String(it.quantity).replace('.', ',')}{it.unit ? ` ${it.unit}` : ' ×'} </strong> : null}{it.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                ))}
+                {toBuy.length > shown && <Link to="/courses" className="small">+ {toBuy.length - shown} autre{toBuy.length - shown > 1 ? 's' : ''} article{toBuy.length - shown > 1 ? 's' : ''}</Link>}
+              </>
+            )}
           </div>
         </section>
-      )}
+      </div>
 
       {latest.length > 0 && (
         <section>

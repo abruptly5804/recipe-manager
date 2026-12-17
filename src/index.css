@@ -449,3 +449,12 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
 .stock-group.open .stock-list { margin-top: 6px; }
 .stock-item { padding: 6px 10px; }
 @media (prefers-reduced-motion: reduce) { .stock-cat .chev { transition: none; } }
+/* Accueil : « À l'honneur » et courses côte à côte */
+.home-split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.home-split > section:only-child { grid-column: 1 / -1; }
+@media (max-width: 860px) { .home-split { grid-template-columns: minmax(0, 1fr); } }
+.home-shop .card { padding: 12px 16px; }
+.home-shop-group + .home-shop-group { margin-top: 10px; }
+.home-shop-aisle { display: block; font-size: .75rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--accent); padding: 2px 0 4px; }
+.home-shop-item { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-weight: 500; cursor: pointer; }
+.home-shop-item input { width: 18px; height: 18px; margin: 0; flex: none; }
