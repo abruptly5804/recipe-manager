@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import AddToPlan from '../components/AddToPlan'
 import HeroPhoto from '../components/HeroPhoto'
+import CookMode from '../components/CookMode'
+import { parseServings, scaleIngredient } from '../lib/cooking'
 import { COLORS, listWines, readiness, READINESS, winesFor, type Wine } from '../lib/wine'
 import { deleteRecipe, getRecipe, listCategories, listRecipes } from '../lib/recipes'
 import { categoryLabel, formatMinutes, normalize, SOURCE_LABELS, type Category, type Recipe } from '../lib/types'
@@ -15,6 +17,9 @@ export default function RecipeView() {
   const [cats, setCats] = useState<Category[]>([])
   const [all, setAll] = useState<Recipe[]>([])
   const [wines, setWines] = useState<Wine[]>([])
+  const [people, setPeople] = useState<number | null>(null) // portions choisies (recalcule les quantités)
+  const [cooking, setCooking] = useState(false)
+  useEffect(() => setPeople(parseServings(recipe?.servings ?? null)), [recipe?.id, recipe?.servings])
 
   useEffect(() => {
     if (id) getRecipe(id).then(setRecipe).catch((e) => setError(e.message))
@@ -52,8 +57,11 @@ export default function RecipeView() {
   const times = [
     recipe.prep_minutes && `Préparation ${formatMinutes(recipe.prep_minutes)}`,
     recipe.cook_minutes && `Cuisson ${formatMinutes(recipe.cook_minutes)}`,
-    recipe.servings && recipe.servings,
   ].filter(Boolean)
+  const base = parseServings(recipe.servings)
+  const factor = base && people ? people / base : 1
+  const ingredients = recipe.ingredients.map((x) => scaleIngredient(x, factor))
+  const peopleLabel = people ? `${String(Math.round(people * 10) / 10).replace('.', ',')} personne${people > 1 ? 's' : ''}` : recipe.servings ?? ''
 
   return (
     <main className="page recipe">
@@ -69,7 +77,19 @@ export default function RecipeView() {
       <div className="chips">
         {recipe.tags.map((t) => <Link key={t} to={`/recettes?tag=${encodeURIComponent(t)}`} className="chip">{t}</Link>)}
       </div>
-      {times.length > 0 && <p className="muted">{times.join(' · ')}</p>}
+      <div className="recipe-meta">
+        {times.length > 0 && <span className="muted">{times.join(' · ')}</span>}
+        {base ? (
+          <span className="servings" title="Les quantités des ingrédients sont recalculées">
+            <button className="icon" onClick={() => setPeople(Math.max(1, (people ?? base) - 1))} aria-label="Une personne de moins">−</button>
+            <strong>{peopleLabel}</strong>
+            <button className="icon" onClick={() => setPeople((people ?? base) + 1)} aria-label="Une personne de plus">+</button>
+            {factor !== 1 && <button className="btn ghost small" onClick={() => setPeople(base)}>↺ {recipe.servings}</button>}
+          </span>
+        ) : recipe.servings ? <span className="muted">{recipe.servings}</span> : null}
+        {recipe.steps.length > 0 && <button className="btn small primary cook-btn" onClick={() => setCooking(true)}>👩‍🍳 Mode cuisine</button>}
+      </div>
+      {cooking && <CookMode title={recipe.title} steps={recipe.steps} ingredients={ingredients} servingsLabel={peopleLabel} onClose={() => setCooking(false)} />}
       {recipe.description && <p>{recipe.description}</p>}
       <p className="muted small">
         Source : {SOURCE_LABELS[recipe.source_type]}{recipe.source ? ` · ${recipe.source}` : ''}
@@ -78,9 +98,9 @@ export default function RecipeView() {
 
       <div className="columns">
         <section>
-          <h2>Ingrédients</h2>
+          <h2>Ingrédients{factor !== 1 && <span className="muted small"> · pour {peopleLabel}</span>}</h2>
           <ul className="ingredients">
-            {recipe.ingredients.map((ing, i) => (
+            {ingredients.map((ing, i) => (
               <li key={i}>
                 <label className={done.has(i) ? 'checked' : ''}>
                   <input type="checkbox" checked={done.has(i)} onChange={() => {
