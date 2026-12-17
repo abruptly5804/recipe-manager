@@ -126,7 +126,7 @@ export default function Stock() {
   )
 
   if (cave) return (
-    <main className="page stock">
+    <main className="page narrow stock">
       <h1>Réserves</h1>
       {tabs}
       <Cellar embedded />
