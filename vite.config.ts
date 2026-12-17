@@ -13,8 +13,8 @@ export default defineConfig({
         short_name: 'Recettes',
         description: 'Nos recettes, notre planning et notre liste de courses',
         lang: 'fr',
-        theme_color: '#c2562d',
-        background_color: '#faf6f0',
+        theme_color: '#2f6b4f',
+        background_color: '#f6f4ee',
         display: 'standalone',
         start_url: '/',
         icons: [

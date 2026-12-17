@@ -130,8 +130,29 @@ export default function Shopping({ embedded = false, defaultFrom, defaultTo }: P
     setProposals(list)
   }
 
+  const [adding, setAdding] = useState(false)
   async function confirmProposals() {
-    const chosen = (proposals ?? []).filter((p) => p.keep)
+    if (adding) return // un double clic ajoutait tout deux fois
+    setAdding(true)
+    try {
+      // On relit la liste : un article déjà ajouté pour la même recette et le même jour n'est pas ajouté une 2e fois.
+      const current = await listShopping().catch(() => items ?? [])
+      const sig = (label: string, recipe: string | null, day: string | null) => `${ingredientKey(label)}|${recipe ?? ''}|${day ?? ''}`
+      const existing = new Set(current.filter((x) => !x.checked).map((x) => sig(x.label, x.recipe_id, x.plan_day)))
+      const chosen = (proposals ?? []).filter((p) => p.keep).filter((p) => {
+        const k = sig(p.label, p.recipe_id || null, p.plan_day || null)
+        if (existing.has(k)) return false
+        existing.add(k)
+        return true
+      })
+      setItems(current)
+      if (chosen.length === 0) { setProposals(null); return }
+      await addChosen(chosen)
+    } finally {
+      setAdding(false)
+    }
+  }
+  async function addChosen(chosen: Proposal[]) {
     const added = await run(() => addShopping(chosen.map(({ label, recipe_id, plan_day, quantity, unit, note }) => ({ label, recipe_id: recipe_id || null, plan_day: plan_day || null, quantity, unit, note })), memory, aisles))
     if (added) {
       setItems((xs) => [...(xs ?? []), ...added])
@@ -279,7 +300,7 @@ export default function Shopping({ embedded = false, defaultFrom, defaultTo }: P
               ))}
             </ul>
             <div className="row">
-              <button className="btn primary small" onClick={confirmProposals}>
+              <button className="btn primary small" onClick={confirmProposals} disabled={adding}>
                 Ajouter {proposals.filter((p) => p.keep).length} article{proposals.filter((p) => p.keep).length > 1 ? 's' : ''}
               </button>
               <button className="btn ghost small" onClick={() => setProposals(null)}>Annuler</button>
