@@ -19,6 +19,7 @@ export interface Recipe {
   category_id: string | null
   rating: number | null
   notes: string | null
+  pairs?: string[] // recettes associées à la main (« Ça va avec »)
   created_at: string
   updated_at: string
 }

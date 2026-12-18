@@ -7,7 +7,7 @@ import YouTubePlayer from '../components/YouTubePlayer'
 import { findYouTube } from '../lib/youtube'
 import { parseServings, scaleIngredient } from '../lib/cooking'
 import { COLORS, listWines, readiness, READINESS, winesFor, type Wine } from '../lib/wine'
-import { deleteRecipe, getRecipe, listCategories, listRecipes } from '../lib/recipes'
+import { deleteRecipe, getRecipe, listCategories, listRecipes, setPair } from '../lib/recipes'
 import { categoryLabel, formatMinutes, normalize, SOURCE_LABELS, type Category, type Recipe } from '../lib/types'
 
 export default function RecipeView() {
@@ -21,6 +21,8 @@ export default function RecipeView() {
   const [wines, setWines] = useState<Wine[]>([])
   const [people, setPeople] = useState<number | null>(null) // portions choisies (recalcule les quantités)
   const [cooking, setCooking] = useState(false)
+  const [pairing, setPairing] = useState(false) // ouverture du choix « Ça va avec »
+  const [pairQuery, setPairQuery] = useState('')
   useEffect(() => setPeople(parseServings(recipe?.servings ?? null)), [recipe?.id, recipe?.servings])
 
   useEffect(() => {
@@ -43,18 +45,36 @@ export default function RecipeView() {
   if (error) return <main className="page"><p className="error">{error}</p></main>
   if (!recipe) return <main className="page muted">Chargement…</main>
 
-  // Recettes associées : même sous-catégorie, ou sous-catégorie du même nom ailleurs
-  // (ex. « Pâtes › Pizza » et « Garnitures › Pizza »).
+  // « Ça va avec » : d'abord les associations choisies à la main (dans les deux sens),
+  // puis, pour les pâtes et garnitures seulement, la sous-catégorie du même nom ailleurs
+  // (ex. « Pâtes › Pizza » ↔ « Garnitures › Pizza »). Plus de rapprochement « même catégorie » : trop large.
   const mine = cats.find((c) => c.id === recipe.category_id)
   const sameName = mine?.parent_id
-    ? new Set(cats.filter((c) => c.parent_id && normalize(c.name) === normalize(mine.name)).map((c) => c.id))
-    : new Set(mine ? [mine.id] : [])
-  const related = all.filter((r) => r.id !== recipe.id && r.category_id && sameName.has(r.category_id))
+    ? new Set(cats.filter((c) => c.parent_id && c.id !== mine.id && normalize(c.name) === normalize(mine.name)).map((c) => c.id))
+    : new Set<string>()
+  const chosen = all.filter((r) => r.id !== recipe.id && ((recipe.pairs ?? []).includes(r.id) || (r.pairs ?? []).includes(recipe.id)))
+  const auto = all.filter((r) => r.id !== recipe.id && r.category_id && sameName.has(r.category_id) && !chosen.includes(r))
+  const related = [...chosen, ...auto]
   const groups = new Map<string, Recipe[]>()
   related.forEach((r) => {
     const label = categoryLabel(cats, r.category_id)
     groups.set(label, [...(groups.get(label) ?? []), r])
   })
+  const pairCandidates = all
+    .filter((r) => r.id !== recipe.id && !chosen.includes(r))
+    .filter((r) => !pairQuery || normalize(r.title).includes(normalize(pairQuery)))
+    .slice(0, 8)
+
+  async function togglePair(other: Recipe, on: boolean) {
+    if (!recipe) return
+    try {
+      const res = await setPair(recipe, other, on)
+      setRecipe(res.a)
+      setAll((xs) => xs.map((x) => (x.id === other.id ? res.b : x.id === recipe.id ? res.a : x)))
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
 
   const times = [
     recipe.prep_minutes && `Préparation ${formatMinutes(recipe.prep_minutes)}`,
@@ -140,17 +160,32 @@ export default function RecipeView() {
 
       <AddToPlan recipeId={recipe.id} />
 
-      {groups.size > 0 && (
-        <section className="related">
+      <section className="related">
+        <div className="section-head">
           <h2>Ça va avec</h2>
-          {[...groups.entries()].map(([label, rs]) => (
-            <div key={label}>
-              <p className="muted small">{label}</p>
-              <ul>{rs.map((r) => <li key={r.id}><Link to={`/recette/${r.id}`}>{r.title}</Link></li>)}</ul>
-            </div>
-          ))}
-        </section>
-      )}
+          <button className="btn ghost small" onClick={() => { setPairing(!pairing); setPairQuery('') }}>{pairing ? 'Fermer' : '+ Associer une recette'}</button>
+        </div>
+        {groups.size === 0 && !pairing && <p className="muted small">Rien d’associé pour l’instant. Ajoute par exemple l’accompagnement ou la sauce qui va avec ce plat.</p>}
+        {[...groups.entries()].map(([label, rs]) => (
+          <div key={label}>
+            <p className="muted small">{label}</p>
+            <ul>{rs.map((r) => (
+              <li key={r.id}>
+                <Link to={`/recette/${r.id}`}>{r.title}</Link>
+                {chosen.includes(r) && <button className="icon" onClick={() => togglePair(r, false)} aria-label={`Retirer ${r.title}`} title="Retirer l’association">✕</button>}
+              </li>
+            ))}</ul>
+          </div>
+        ))}
+        {pairing && (
+          <div className="pair-picker">
+            <input type="search" autoFocus placeholder="Chercher une recette à associer…" value={pairQuery} onChange={(e) => setPairQuery(e.target.value)} />
+            <ul>{pairCandidates.map((r) => (
+              <li key={r.id}><button className="btn ghost small" onClick={() => togglePair(r, true)}>+ {r.title} <span className="muted small">{categoryLabel(cats, r.category_id)}</span></button></li>
+            ))}</ul>
+          </div>
+        )}
+      </section>
 
       {winesFor(recipe, cats, wines).length > 0 && (
         <section className="related wine-pairing">

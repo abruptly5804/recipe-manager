@@ -137,3 +137,20 @@ export async function importFromPhoto(file: File): Promise<ImportResult> {
   }
   return data as ImportResult
 }
+
+// « Ça va avec » : on enregistre l'association des deux côtés.
+export async function setPair(a: Recipe, b: Recipe, on: boolean) {
+  const upd = (r: Recipe, other: string) => {
+    const cur = new Set(r.pairs ?? [])
+    if (on) cur.add(other); else cur.delete(other)
+    return [...cur]
+  }
+  const pa = upd(a, b.id), pb = upd(b, a.id)
+  const [r1, r2] = await Promise.all([
+    supabase.from('recipes').update({ pairs: pa }).eq('id', a.id),
+    supabase.from('recipes').update({ pairs: pb }).eq('id', b.id),
+  ])
+  if (r1.error) throw r1.error
+  if (r2.error) throw r2.error
+  return { a: { ...a, pairs: pa }, b: { ...b, pairs: pb } }
+}

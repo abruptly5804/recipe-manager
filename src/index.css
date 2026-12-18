@@ -485,3 +485,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
   .icon { min-width: 36px; min-height: 36px; }
   .cook ~ .tabbar, body:has(.cook) .tabbar { display: none; }
 }
+.related li { display: inline-flex; align-items: center; gap: 2px; }
+.pair-picker input { margin: 6px 0; }
+.pair-picker ul { display: flex; flex-direction: column; gap: 2px; }
+.pair-picker li .btn { justify-content: flex-start; text-align: left; gap: 8px; }

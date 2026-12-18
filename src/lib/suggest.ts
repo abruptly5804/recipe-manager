@@ -25,11 +25,11 @@ export function inCategory(r: Recipe, cats: Category[], name: string): boolean {
   return false
 }
 
-// Un « repas » proposable : ni pâte, ni garniture, ni sauce, ni dessert.
+// Un « repas » proposable : ni pâte, ni garniture, ni accompagnement, ni sauce, ni dessert, ni apéro.
 export function isMeal(r: Recipe, cats: Category[]): boolean {
   if (isDough(r, cats)) return false
-  if (['garnitures', 'sauces', 'desserts', 'dessert'].some((n) => inCategory(r, cats, n))) return false
-  return !r.tags.some((t) => ['dessert', 'sauce'].includes(normalize(t)))
+  if (['garnitures', 'accompagnements', 'accompagnement', 'sauces', 'desserts', 'dessert', 'apero'].some((n) => inCategory(r, cats, n))) return false
+  return !r.tags.some((t) => ['dessert', 'sauce', 'accompagnement'].includes(normalize(t)))
 }
 
 export interface Suggestion {
