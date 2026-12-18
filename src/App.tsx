@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { BrowserRouter, Link, Navigate, NavLink, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import Nav from './components/Nav'
 import { isConfigured, supabase } from './lib/supabase'
 import Login from './pages/Login'
 import Home from './pages/Home'
@@ -36,19 +37,7 @@ export default function App() {
 
   return (
     <BrowserRouter>
-      <header className="topbar">
-        <Link to="/" className="brand">🍲 Nos recettes</Link>
-        <nav>
-          <NavLink to="/recettes" className="btn ghost small">Recettes</NavLink>
-          <NavLink to="/planning" className="btn ghost small">Repas</NavLink>
-          <NavLink to="/courses" className="btn ghost small">Courses</NavLink>
-          <NavLink to="/reserves" className="btn ghost small">Réserves</NavLink>
-          <NavLink to="/stats" className="btn ghost small" title="Statistiques">📊</NavLink>
-          <NavLink to="/categories" className="btn ghost small">Catégories</NavLink>
-          <Link to="/nouvelle" className="btn primary small">+ Recette</Link>
-          <button className="btn ghost small" onClick={() => supabase.auth.signOut()}>Déconnexion</button>
-        </nav>
-      </header>
+      <Nav />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/recettes" element={<RecipeList />} />
